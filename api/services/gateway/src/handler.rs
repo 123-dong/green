@@ -1,7 +1,7 @@
+use crate::service::clear_cookie;
 use crate::state::ArcState;
-use axum::Json;
 use axum::extract::{Extension, State};
-use axum::response::IntoResponse;
+use axum::{Json, http::StatusCode, response::IntoResponse};
 use axum_extra::extract::CookieJar;
 use lib::errors::ServiceError;
 use lib::jwt_util::{APP_JWT_COOKIE, Claims, verify_jwt};
@@ -35,22 +35,27 @@ pub async fn h_jwt_middleware(
 }
 
 pub async fn h_login_proxy(State(s): State<ArcState>) -> Result<impl IntoResponse, ServiceError> {
-    let client = reqwest::Client::builder()
-        .redirect(reqwest::redirect::Policy::none())
-        .build()
-        .map_err(|_| ServiceError::Unknown)?;
-
     let url = format!("{}/auth/login", s.c.auth_addr);
-    let resp = client
-        .get(url)
+    info!("[debug] {}", url);
+
+    let resp = s
+        .http_client
+        .get(&url)
         .send()
         .await
         .map_err(|_| ServiceError::Unknown)?;
 
-    let mut out_headers = axum::http::HeaderMap::new();
-    for (k, v) in resp.headers().iter() {
-        out_headers.insert(k, v.clone());
-    }
+    let status = resp.status();
+    let headers = resp.headers().clone();
+    let body = resp.bytes().await.map_err(|_| ServiceError::Unknown)?;
 
-    Ok((resp.status(), out_headers))
+    let mut response = axum::http::Response::builder().status(status);
+    *response.headers_mut().unwrap() = headers;
+    Ok(response.body(axum::body::Body::from(body)).unwrap())
+}
+
+pub async fn h_logout(j: CookieJar) -> impl IntoResponse {
+    // info!("[debug] logout");
+    let j = j.remove(clear_cookie(APP_JWT_COOKIE));
+    (StatusCode::OK, j)
 }

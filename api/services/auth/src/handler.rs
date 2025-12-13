@@ -49,6 +49,7 @@ pub async fn h_login(
             SHORT_LIVED_SECONDS,
         ));
 
+    info!("[LOGIN] Cookies set for PKCE, STATE, NONCE");
     Ok((jar, Redirect::temporary(auth_url.as_str())))
 }
 
@@ -77,7 +78,7 @@ pub async fn h_callback(
         return Err(ServiceError::PermissionDenied);
     }
 
-    info!("start exchange code");
+    info!("[CALLBACK] Exchanging authorization code for token");
     let token = s
         .oidc_client
         .exchange_code(AuthorizationCode::new(q.code))
@@ -85,7 +86,7 @@ pub async fn h_callback(
         .request_async(async_http_client)
         .await
         .map_err(|_| ServiceError::BadRequest("exchange code fail".to_string()))?;
-    info!("finish exchange code");
+    info!("[CALLBACK] Token exchange succeeded");
 
     let id_token = token
         .id_token()
@@ -124,15 +125,17 @@ pub async fn h_callback(
         .remove(clear_cookie(OIDC_NONCE_COOKIE))
         .add(build_cookie(APP_JWT_COOKIE, &jwt, LONG_LIVED_SECONDS));
 
-    Ok((jar, Redirect::to(&s.c.client_redirect_url))) // -> 3002/api/profile
+    info!("[CALLBACK] Cookies updated, redirecting to client");
+    Ok((jar, Redirect::to(&s.c.client_redirect_url)))
 }
 
 pub async fn h_logout(j: CookieJar) -> impl IntoResponse {
-    info!("[LOGOUT]");
+    info!("[LOGOUT] Clearing JWT cookie");
     j.remove(clear_cookie(APP_JWT_COOKIE))
 }
 
 pub async fn h_public_key(State(s): State<ArcState>) -> impl IntoResponse {
+    info!("[PUBLIC_KEY] Serving public key");
     (
         [
             (axum::http::header::CONTENT_TYPE, "text/plain"),

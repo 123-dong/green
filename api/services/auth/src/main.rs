@@ -20,7 +20,7 @@ async fn main() -> Result<(), InfraError> {
         .route("/auth/login", get(h_login))
         .route("/auth/callback", get(h_callback))
         .route("/auth/pk", get(h_public_key))
-        .route("/auth/logout", post(h_logout))
+        .route("/auth/logout", get(h_logout))
         .with_state(st.clone());
 
     let tcp = tokio::net::TcpListener::bind(st.c.server_addr.clone()).await?;

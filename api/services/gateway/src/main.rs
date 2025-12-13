@@ -17,7 +17,8 @@ async fn main() -> Result<(), InfraError> {
 
     let public = Router::new()
         .route("/api", get(|| async { "im good." }))
-        .route("/api/login", get(h_login_proxy));
+        .route("/api/login", get(h_login_proxy))
+        .route("/api/logout", get(h_logout));
 
     let protected = Router::new()
         .route("/api/profile", get(h_profile))
