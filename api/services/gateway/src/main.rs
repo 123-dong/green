@@ -1,0 +1,37 @@
+mod config;
+mod handler;
+mod service;
+mod state;
+
+use axum::{Router, middleware, routing::get};
+use handler::*;
+use lib::errors::InfraError;
+use lib::util::{new_logging, shutdown_signal};
+use state::AppState;
+use tracing::info;
+
+#[tokio::main]
+async fn main() -> Result<(), InfraError> {
+    new_logging();
+    let s = AppState::init().await?;
+
+    let public = Router::new()
+        .route("/api", get(|| async { "im good." }))
+        .route("/api/login", get(h_login_proxy));
+
+    let protected = Router::new()
+        .route("/api/profile", get(h_profile))
+        .layer(middleware::from_fn_with_state(s.clone(), h_jwt_middleware));
+
+    let app = Router::new()
+        .merge(public)
+        .merge(protected)
+        .with_state(s.clone());
+
+    let tcp = tokio::net::TcpListener::bind(s.c.server_addr.clone()).await?;
+    info!("running http://{}", s.c.server_addr);
+    axum::serve(tcp, app)
+        .with_graceful_shutdown(shutdown_signal())
+        .await?;
+    Ok(())
+}

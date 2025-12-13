@@ -1,0 +1,38 @@
+syntax = "proto3";
+package post.v1;
+
+message Post {
+  string id = 1;
+  string author_id = 2;
+  string content = 3;
+  string media_url = 4;
+  string created_at = 5;
+}
+
+message IdReq {
+  string id = 1;
+}
+
+message CreateReq {
+  string author_id = 1;
+  string content = 2;
+  string media_url = 3;
+}
+
+message ListReq {
+  string user_id = 1;
+  int32 limit = 2;
+  string cursor = 3;
+}
+
+message ListRes {
+  repeated Post posts = 1;
+  string next_cursor = 2;
+}
+
+service PostService {
+  rpc Create (CreateReq) returns (Post);
+  rpc Get (IdReq) returns (Post);
+  rpc List (ListReq) returns (ListRes);
+  rpc Delete (IdReq) returns (Post);
+}

@@ -1,0 +1,6 @@
+*.env
+*.pem
+
+*/gen
+/target
+cargo.lock

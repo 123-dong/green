@@ -1,0 +1,46 @@
+syntax = "proto3";
+package user.v1;
+
+message User {
+  string id = 1;
+  string sub = 2;
+  string email = 3;
+  string name = 4;
+  string created_at = 5;
+}
+
+message CreateReq {
+  string sub = 1;
+  string email = 2;
+  string name = 3;
+}
+
+message GetReq {
+  optional string id = 1;
+  string sub = 2;
+}
+
+message IdReq{
+  string id = 1;
+}
+
+message FollowReq {
+  string follower_id = 1;
+  string followee_id = 2;
+  bool state = 3;
+}
+
+message ListFollowRes {
+  repeated string ids = 1;
+}
+
+message Empty {}
+
+service UserService {
+  rpc Create    (CreateReq)  returns (User);
+  rpc Get       (GetReq)     returns (User);
+  rpc Delete    (IdReq)      returns (Empty);
+
+  rpc SetFollow (FollowReq)  returns (Empty);
+  rpc ListFollow (IdReq)     returns (ListFollowRes);
+}

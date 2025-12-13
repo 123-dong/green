@@ -1,0 +1,16 @@
+[package]
+name = "gateway"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+lib = { path = "../../lib" }
+
+tokio = { workspace = true }
+tower-http = { workspace = true }
+axum = { workspace = true }
+axum-extra = { workspace = true }
+tonic = { workspace = true }
+tracing = { workspace = true }
+time = { workspace = true }
+reqwest = { workspace = true }
