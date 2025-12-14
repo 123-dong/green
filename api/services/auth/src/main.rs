@@ -3,7 +3,7 @@ mod handler;
 mod service;
 mod state;
 
-use axum::routing::{get, post};
+use axum::routing::get;
 use handler::*;
 use lib::errors::InfraError;
 use lib::util::{new_logging, shutdown_signal};

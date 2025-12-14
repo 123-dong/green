@@ -1,8 +1,5 @@
 use crate::errors::InfraError;
-use axum::{
-    http::StatusCode,
-    response::{IntoResponse, Response},
-};
+use axum::http::StatusCode;
 use thiserror::Error;
 use tonic::Status;
 
@@ -10,64 +7,42 @@ use tonic::Status;
 pub enum ServiceError {
     #[error(transparent)]
     Infra(#[from] InfraError),
-
-    #[error("resource not found: {0}")]
-    NotFound(String),
-
-    #[error("resource already exists: {0}")]
-    AlreadyExists(String),
-
-    #[error("permission denied")]
-    PermissionDenied,
-
-    #[error("invalid argument: {0}")]
-    InvalidArgument(String),
-
-    #[error("cannot: {0}")]
-    BadRequest(String),
-
-    #[error("Unknown error")]
+    #[error("unknown error")]
     Unknown,
+    #[error("permission denied")]
+    Forbidden,
+
+    #[error("not found: {0}")]
+    NotFound(String),
+    #[error("already exists: {0}")]
+    Conflict(String),
+    #[error("invalid argument: {0}")]
+    BadRequest(String),
 }
 
-impl IntoResponse for ServiceError {
-    fn into_response(self) -> Response {
+impl axum::response::IntoResponse for ServiceError {
+    fn into_response(self) -> axum::response::Response {
         let status = match self {
             ServiceError::NotFound(_) => StatusCode::NOT_FOUND,
-            ServiceError::AlreadyExists(_) => StatusCode::CONFLICT,
-            ServiceError::PermissionDenied => StatusCode::FORBIDDEN,
-            ServiceError::InvalidArgument(_) => StatusCode::BAD_REQUEST,
+            ServiceError::Conflict(_) => StatusCode::CONFLICT,
+            ServiceError::Forbidden => StatusCode::FORBIDDEN,
             ServiceError::BadRequest(_) => StatusCode::BAD_REQUEST,
             ServiceError::Infra(_) => StatusCode::INTERNAL_SERVER_ERROR,
-            ServiceError::Unknown => StatusCode::INTERNAL_SERVER_ERROR,
+            ServiceError::Unknown => StatusCode::SERVICE_UNAVAILABLE,
         };
         status.into_response()
     }
 }
-
-impl From<tonic::Status> for ServiceError {
-    fn from(s: tonic::Status) -> Self {
-        use tonic::Code;
-
-        match s.code() {
-            Code::NotFound => ServiceError::NotFound(s.message().to_string()),
-            Code::AlreadyExists => ServiceError::AlreadyExists(s.message().to_string()),
-            Code::PermissionDenied => ServiceError::PermissionDenied,
-            Code::InvalidArgument => ServiceError::InvalidArgument(s.message().to_string()),
-            _ => ServiceError::Unknown,
-        }
-    }
-}
-
 impl From<ServiceError> for Status {
-    fn from(e: ServiceError) -> Self {
-        match e {
+    fn from(err: ServiceError) -> Self {
+        match err {
             ServiceError::NotFound(msg) => Status::not_found(msg),
-            ServiceError::AlreadyExists(msg) => Status::already_exists(msg),
-            ServiceError::PermissionDenied => Status::permission_denied("permission denied"),
-            ServiceError::InvalidArgument(msg) => Status::invalid_argument(msg),
+            ServiceError::Conflict(msg) => Status::already_exists(msg),
+            ServiceError::Forbidden => Status::permission_denied("permission denied"),
             ServiceError::BadRequest(msg) => Status::invalid_argument(msg),
-            _ => Status::internal("internal server error"),
+            ServiceError::Infra(_) | ServiceError::Unknown => {
+                Status::internal("internal server error")
+            }
         }
     }
 }

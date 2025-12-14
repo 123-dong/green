@@ -65,7 +65,7 @@ impl PostService {
         let (cursor_ts, cursor_id) = match cursor {
             Some(c) => match decode_cursor(&c) {
                 Some((ts, id)) => (Some(ts), Some(id)),
-                None => return Err(ServiceError::InvalidArgument("invalid cursor".into())),
+                None => return Err(ServiceError::BadRequest("invalid cursor".into())),
             },
             None => (None, None),
         };

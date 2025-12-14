@@ -17,7 +17,6 @@ pub struct AppState {
     pub public_key: Vec<u8>,
     pub private_key: Vec<u8>,
     pub user_grpc: UserServiceClient<Channel>,
-    // pub http_client: reqwest::Client,
 }
 
 impl AppState {
@@ -40,18 +39,10 @@ impl AppState {
         )
         .set_redirect_uri(RedirectUrl::new(c.google_redirect_url.clone())?);
 
-        // gRPC channel with explicit tuning
         let channel = Channel::from_shared(c.user_addr.clone())?
-            .connect_timeout(Duration::from_secs(2))
-            .timeout(Duration::from_secs(5))
             .tcp_keepalive(Some(Duration::from_secs(30)))
             .connect_lazy();
-
         let user_grpc = UserServiceClient::new(channel);
-
-        // let http_client = reqwest::Client::builder()
-        //     .timeout(Duration::from_secs(5))
-        //     .build()?;
 
         info!("[OK] AppState");
         Ok(Arc::new(Self {
@@ -60,7 +51,6 @@ impl AppState {
             public_key: c.public_pem,
             private_key: c.private_pem,
             user_grpc,
-            // http_client,
         }))
     }
 }

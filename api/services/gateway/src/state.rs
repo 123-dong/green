@@ -33,20 +33,14 @@ impl AppState {
             .text()
             .await?
             .into_bytes();
-        info!("[JWT] fetching public key from auth service");
+        info!("[JWT]");
 
-        // User channel
         let user_channel = Channel::from_shared(c.user_addr.clone())?
-            .connect_timeout(Duration::from_secs(2))
-            .timeout(Duration::from_secs(5))
             .tcp_keepalive(Some(Duration::from_secs(30)))
             .connect_lazy();
         let user_grpc = UserServiceClient::new(user_channel);
 
-        // Post channel
         let post_channel = Channel::from_shared(c.post_addr.clone())?
-            .connect_timeout(Duration::from_secs(2))
-            .timeout(Duration::from_secs(5))
             .tcp_keepalive(Some(Duration::from_secs(30)))
             .connect_lazy();
         let post_grpc = PostServiceClient::new(post_channel);
@@ -60,4 +54,17 @@ impl AppState {
             post_grpc,
         }))
     }
+
+    // pub async fn jwt_pk(&self) -> Result<Vec<u8>, InfraError> {
+    //     let jwt_pk = self
+    //         .http_client
+    //         .get(format!("{}/auth/pk", self.c.auth_addr))
+    //         .send()
+    //         .await?
+    //         .text()
+    //         .await?
+    //         .into_bytes();
+    //     info!("[JWT]");
+    //     Ok(jwt_pk)
+    // }
 }

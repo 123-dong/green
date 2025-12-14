@@ -1,7 +1,7 @@
 *.env
 *.pem
 *.log
-
+/log
 */gen
 /target
 cargo.lock

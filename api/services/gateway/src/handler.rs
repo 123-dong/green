@@ -8,7 +8,6 @@ use lib::jwt_util::{APP_JWT_COOKIE, Claims, verify_jwt};
 use tracing::info;
 
 pub async fn h_profile(Extension(c): Extension<Claims>) -> impl IntoResponse {
-    info!("start profile");
     Json(Claims {
         sub: c.sub,
         email: c.email,
@@ -23,21 +22,15 @@ pub async fn h_jwt_middleware(
     n: axum::middleware::Next,
 ) -> Result<axum::response::Response, ServiceError> {
     let j = CookieJar::from_headers(r.headers());
-    let token = j
-        .get(APP_JWT_COOKIE)
-        .ok_or(ServiceError::PermissionDenied)?;
-
-    let claims =
-        verify_jwt(&s.jwt_pk, token.value()).map_err(|_| ServiceError::PermissionDenied)?;
-
+    let token = j.get(APP_JWT_COOKIE).ok_or(ServiceError::Forbidden)?;
+    let claims = verify_jwt(&s.jwt_pk, token.value()).map_err(|_| ServiceError::Forbidden)?;
     r.extensions_mut().insert(claims);
     Ok(n.run(r).await)
 }
 
 pub async fn h_login_proxy(State(s): State<ArcState>) -> Result<impl IntoResponse, ServiceError> {
     let url = format!("{}/auth/login", s.c.auth_addr);
-    info!("[debug] {}", url);
-
+    // info!("[debug] {}", url);
     let resp = s
         .http_client
         .get(&url)
@@ -55,7 +48,7 @@ pub async fn h_login_proxy(State(s): State<ArcState>) -> Result<impl IntoRespons
 }
 
 pub async fn h_logout(j: CookieJar) -> impl IntoResponse {
-    // info!("[debug] logout");
     let j = j.remove(clear_cookie(APP_JWT_COOKIE));
+    info!("[LOGOUT]");
     (StatusCode::OK, j)
 }

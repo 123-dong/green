@@ -18,7 +18,6 @@ pub async fn h_login(
     j: CookieJar,
 ) -> Result<impl IntoResponse, ServiceError> {
     let (pkce_challenge, pkce_verifier) = PkceCodeChallenge::new_random_sha256();
-
     let (auth_url, csrf_token, nonce) = s
         .oidc_client
         .authorize_url(
@@ -49,7 +48,7 @@ pub async fn h_login(
             SHORT_LIVED_SECONDS,
         ));
 
-    info!("[LOGIN] Cookies set for PKCE, STATE, NONCE");
+    info!("[LOGIN]");
     Ok((jar, Redirect::temporary(auth_url.as_str())))
 }
 
@@ -64,21 +63,14 @@ pub async fn h_callback(
     Query(q): Query<CallbackQuery>,
     State(s): State<ArcState>,
 ) -> Result<impl IntoResponse, ServiceError> {
-    let state_cookie = j
-        .get(OIDC_STATE_COOKIE)
-        .ok_or(ServiceError::PermissionDenied)?;
-    let pkce_cookie = j
-        .get(OIDC_PKCE_COOKIE)
-        .ok_or(ServiceError::PermissionDenied)?;
-    let nonce_cookie = j
-        .get(OIDC_NONCE_COOKIE)
-        .ok_or(ServiceError::PermissionDenied)?;
+    let state_cookie = j.get(OIDC_STATE_COOKIE).ok_or(ServiceError::Forbidden)?;
+    let pkce_cookie = j.get(OIDC_PKCE_COOKIE).ok_or(ServiceError::Forbidden)?;
+    let nonce_cookie = j.get(OIDC_NONCE_COOKIE).ok_or(ServiceError::Forbidden)?;
 
     if q.state != state_cookie.value() {
-        return Err(ServiceError::PermissionDenied);
+        return Err(ServiceError::Forbidden);
     }
 
-    info!("[CALLBACK] Exchanging authorization code for token");
     let token = s
         .oidc_client
         .exchange_code(AuthorizationCode::new(q.code))
@@ -86,7 +78,6 @@ pub async fn h_callback(
         .request_async(async_http_client)
         .await
         .map_err(|_| ServiceError::BadRequest("exchange code fail".to_string()))?;
-    info!("[CALLBACK] Token exchange succeeded");
 
     let id_token = token
         .id_token()
@@ -98,8 +89,6 @@ pub async fn h_callback(
             &Nonce::new(nonce_cookie.value().into()),
         )
         .map_err(|_| ServiceError::Unknown)?;
-    // check issuer, exp token
-
     let sub = id_claims.subject();
     let email = id_claims
         .email()
@@ -109,14 +98,7 @@ pub async fn h_callback(
         .and_then(|n| n.get(None))
         .ok_or(ServiceError::NotFound("missing name".into()))?;
 
-    // let claims = create_or_get(&s, sub, email, name, LONG_LIVED_SECONDS).await?;
-
-    let claims = Claims::new(
-        sub.to_string(),
-        name.to_string(),
-        email.to_string(),
-        LONG_LIVED_SECONDS,
-    );
+    let claims = create_or_get(&s, sub, email, name, LONG_LIVED_SECONDS).await?;
     let jwt = generate_jwt(&s.private_key, claims).map_err(ServiceError::from)?;
 
     let jar = j
@@ -125,7 +107,7 @@ pub async fn h_callback(
         .remove(clear_cookie(OIDC_NONCE_COOKIE))
         .add(build_cookie(APP_JWT_COOKIE, &jwt, LONG_LIVED_SECONDS));
 
-    info!("[CALLBACK] Cookies updated, redirecting to client");
+    info!("[CALLBACK]");
     Ok((jar, Redirect::to(&s.c.client_redirect_url)))
 }
 
