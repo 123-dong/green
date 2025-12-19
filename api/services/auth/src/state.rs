@@ -1,4 +1,4 @@
-use crate::config::DevConfig;
+use crate::config::AppConfig;
 use lib::errors::InfraError;
 use lib::proto::user::v1::user_service_client::UserServiceClient;
 use openidconnect::core::{CoreClient, CoreProviderMetadata};
@@ -12,25 +12,21 @@ use tracing::info;
 pub type ArcState = Arc<AppState>;
 
 pub struct AppState {
-    pub c: DevConfig,
+    pub c: AppConfig,
     pub oidc_client: CoreClient,
-    pub public_key: Vec<u8>,
-    pub private_key: Vec<u8>,
     pub user_grpc: UserServiceClient<Channel>,
 }
 
 impl AppState {
     pub async fn init() -> Result<Arc<Self>, InfraError> {
-        info!("[~] AppState");
-
-        let c = DevConfig::new()?;
+        let c = AppConfig::new()?;
 
         let provider_metadata = CoreProviderMetadata::discover_async(
-            IssuerUrl::new("https://accounts.google.com".to_string())?,
+            IssuerUrl::new("https://accounts.google.com".into())?,
             async_http_client,
         )
         .await
-        .map_err(|_| InfraError::Other("missing issuer url".to_string()))?;
+        .map_err(|e| InfraError::Other(format!("missing issUrl: {e}")))?;
 
         let oidc_client = CoreClient::from_provider_metadata(
             provider_metadata,
@@ -46,10 +42,8 @@ impl AppState {
 
         info!("[OK] AppState");
         Ok(Arc::new(Self {
-            c: c.clone(),
+            c,
             oidc_client,
-            public_key: c.public_pem,
-            private_key: c.private_pem,
             user_grpc,
         }))
     }

@@ -4,14 +4,27 @@ use axum::{
     extract::{Query, State},
     response::{IntoResponse, Redirect},
 };
-use axum_extra::extract::CookieJar;
-use lib::errors::ServiceError;
+use axum_extra::extract::{CookieJar, cookie::Cookie};
+use lib::errors::{InfraError, ServiceError};
 use lib::jwt_util::*;
 use openidconnect::{
     AuthorizationCode, CsrfToken, Nonce, PkceCodeChallenge, PkceCodeVerifier, Scope, TokenResponse,
     core::CoreAuthenticationFlow, reqwest::async_http_client,
 };
 use tracing::info;
+
+fn build_cookie(name: &str, value: &str, age_secs: i64) -> Cookie<'static> {
+    Cookie::build((name.to_owned(), value.to_owned()))
+        .path("/")
+        .secure(false) // dev only
+        .same_site(axum_extra::extract::cookie::SameSite::None) // dev only
+        .http_only(true)
+        .max_age(time::Duration::seconds(age_secs))
+        .build()
+}
+fn clear_cookie(name: &str) -> Cookie<'static> {
+    build_cookie(name, "", 0)
+}
 
 pub async fn h_login(
     State(s): State<ArcState>,
@@ -74,32 +87,32 @@ pub async fn h_callback(
     let token = s
         .oidc_client
         .exchange_code(AuthorizationCode::new(q.code))
-        .set_pkce_verifier(PkceCodeVerifier::new(pkce_cookie.value().to_string()))
+        .set_pkce_verifier(PkceCodeVerifier::new(pkce_cookie.value().into()))
         .request_async(async_http_client)
         .await
-        .map_err(|_| ServiceError::BadRequest("exchange code fail".to_string()))?;
+        .map_err(|e| ServiceError::BadRequest(format!("token exchange fail: {e}")))?;
 
     let id_token = token
         .id_token()
-        .ok_or(ServiceError::NotFound("missing id token".into()))?;
-
+        .ok_or_else(|| ServiceError::NotFound("missing id token".into()))?;
     let id_claims = id_token
         .claims(
             &s.oidc_client.id_token_verifier(),
             &Nonce::new(nonce_cookie.value().into()),
         )
-        .map_err(|_| ServiceError::Unknown)?;
+        .map_err(|e| InfraError::Other(format!("claims exchange fail: {e}")))?;
+
     let sub = id_claims.subject();
     let email = id_claims
         .email()
-        .ok_or(ServiceError::NotFound("missing email".into()))?;
+        .ok_or_else(|| ServiceError::NotFound("missing email".into()))?;
     let name = id_claims
         .name()
         .and_then(|n| n.get(None))
-        .ok_or(ServiceError::NotFound("missing name".into()))?;
+        .ok_or_else(|| ServiceError::NotFound("missing name".into()))?;
 
     let claims = create_or_get(&s, sub, email, name, LONG_LIVED_SECONDS).await?;
-    let jwt = generate_jwt(&s.private_key, claims).map_err(ServiceError::from)?;
+    let jwt = generate_jwt(&s.c.private_pem, claims).map_err(ServiceError::from)?;
 
     let jar = j
         .remove(clear_cookie(OIDC_STATE_COOKIE))
@@ -123,6 +136,6 @@ pub async fn h_public_key(State(s): State<ArcState>) -> impl IntoResponse {
             (axum::http::header::CONTENT_TYPE, "text/plain"),
             (axum::http::header::CACHE_CONTROL, "public, max-age=1800"), //cache 30min
         ],
-        s.public_key.clone(),
+        s.c.public_pem.clone(),
     )
 }

@@ -54,17 +54,4 @@ impl AppState {
             post_grpc,
         }))
     }
-
-    // pub async fn jwt_pk(&self) -> Result<Vec<u8>, InfraError> {
-    //     let jwt_pk = self
-    //         .http_client
-    //         .get(format!("{}/auth/pk", self.c.auth_addr))
-    //         .send()
-    //         .await?
-    //         .text()
-    //         .await?
-    //         .into_bytes();
-    //     info!("[JWT]");
-    //     Ok(jwt_pk)
-    // }
 }

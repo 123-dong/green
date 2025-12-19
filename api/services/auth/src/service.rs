@@ -1,5 +1,4 @@
 use crate::state::ArcState;
-use axum_extra::extract::cookie::Cookie;
 use jsonwebtoken::{Algorithm, EncodingKey, Header, encode};
 use lib::errors::{InfraError, ServiceError};
 use lib::jwt_util::Claims;
@@ -12,20 +11,6 @@ pub fn generate_jwt(private_key: &Vec<u8>, c: Claims) -> Result<String, InfraErr
     Ok(encode(&header, &c, &key)?)
 }
 
-pub fn build_cookie(name: &str, value: &str, age_secs: i64) -> Cookie<'static> {
-    Cookie::build((name.to_owned(), value.to_owned()))
-        .path("/")
-        .secure(false) // dev only
-        .same_site(axum_extra::extract::cookie::SameSite::None) // dev only
-        .http_only(true)
-        .max_age(time::Duration::seconds(age_secs))
-        .build()
-}
-
-pub fn clear_cookie(name: &str) -> Cookie<'static> {
-    build_cookie(name, "", 0)
-}
-
 pub async fn create_or_get(
     s: &ArcState,
     sub: &str,
@@ -36,7 +21,7 @@ pub async fn create_or_get(
     let mut client = s.user_grpc.clone();
     let get_req = GetReq {
         id: None,
-        sub: sub.to_string(),
+        sub: sub.into(),
     };
     match client.get(get_req).await {
         Ok(r) => {
@@ -47,17 +32,17 @@ pub async fn create_or_get(
         Err(status) => {
             if status.code() == tonic::Code::NotFound {
                 let create_req = CreateReq {
-                    sub: sub.to_string(),
-                    email: email.to_string(),
-                    name: name.to_string(),
+                    sub: sub.into(),
+                    email: email.into(),
+                    name: name.into(),
                 };
                 let r = client
                     .create(create_req)
                     .await
-                    .map_err(|_| ServiceError::Unknown)?;
+                    .map_err(|e| ServiceError::BadRequest(format!("create fail: {e}")))?;
                 let u = r.into_inner();
                 info!("[CREATE] {}", u.email);
-                Ok(Claims::new(sub.to_string(), u.name, u.email, age_secs))
+                Ok(Claims::new(sub.into(), u.name, u.email, age_secs))
             } else {
                 Err(ServiceError::Unknown)
             }

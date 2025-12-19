@@ -11,10 +11,9 @@ pub struct AppConfig {
 
 impl AppConfig {
     pub fn new() -> Result<Self, InfraError> {
-        info!("[~] Config");
         let dir = env!("CARGO_MANIFEST_DIR");
-        let server_addr = read_env(&dir, "SERVER_ADDR")?;
 
+        let server_addr = read_env(&dir, "SERVER_ADDR")?;
         let user_addr = read_env(&dir, "USER_SERVICE_ADDR")?;
         let post_addr = read_env(&dir, "POST_SERVICE_ADDR")?;
         let auth_addr = read_env(&dir, "AUTH_SERVICE_ADDR")?;

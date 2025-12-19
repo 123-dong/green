@@ -13,6 +13,8 @@ message IdReq {
   string id = 1;
 }
 
+message Empty {};
+
 message CreateReq {
   string author_id = 1;
   string content = 2;
@@ -24,15 +26,13 @@ message ListReq {
   int32 limit = 2;
   string cursor = 3;
 }
-
 message ListRes {
   repeated Post posts = 1;
-  string next_cursor = 2;
 }
 
 service PostService {
   rpc Create (CreateReq) returns (Post);
   rpc Get (IdReq) returns (Post);
+  rpc Delete (IdReq) returns (Empty);
   rpc List (ListReq) returns (ListRes);
-  rpc Delete (IdReq) returns (Post);
 }

@@ -7,17 +7,17 @@ use tonic::Status;
 pub enum ServiceError {
     #[error(transparent)]
     Infra(#[from] InfraError),
-    #[error("unknown error")]
-    Unknown,
-    #[error("permission denied")]
-    Forbidden,
-
     #[error("not found: {0}")]
     NotFound(String),
     #[error("already exists: {0}")]
     Conflict(String),
     #[error("invalid argument: {0}")]
     BadRequest(String),
+
+    #[error("unknown error")]
+    Unknown,
+    #[error("permission denied")]
+    Forbidden,
 }
 
 impl axum::response::IntoResponse for ServiceError {
@@ -40,9 +40,7 @@ impl From<ServiceError> for Status {
             ServiceError::Conflict(msg) => Status::already_exists(msg),
             ServiceError::Forbidden => Status::permission_denied("permission denied"),
             ServiceError::BadRequest(msg) => Status::invalid_argument(msg),
-            ServiceError::Infra(_) | ServiceError::Unknown => {
-                Status::internal("internal server error")
-            }
+            ServiceError::Infra(_) | ServiceError::Unknown => Status::internal("internal server"),
         }
     }
 }

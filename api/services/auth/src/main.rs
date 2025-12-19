@@ -24,7 +24,7 @@ async fn main() -> Result<(), InfraError> {
         .with_state(st.clone());
 
     let tcp = tokio::net::TcpListener::bind(st.c.server_addr.clone()).await?;
-    info!("running http://{}", st.c.server_addr);
+    info!("[OK] AUTH: http://{}", st.c.server_addr);
     axum::serve(tcp, app)
         .with_graceful_shutdown(shutdown_signal())
         .await?;

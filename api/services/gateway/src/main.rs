@@ -21,7 +21,7 @@ async fn main() -> Result<(), InfraError> {
         .route("/api/logout", get(h_logout));
 
     let protected = Router::new()
-        .route("/api/profile", get(h_profile))
+        .route("/api/me", get(h_profile))
         .layer(middleware::from_fn_with_state(s.clone(), h_jwt_middleware));
 
     let app = Router::new()
@@ -30,7 +30,7 @@ async fn main() -> Result<(), InfraError> {
         .with_state(s.clone());
 
     let tcp = tokio::net::TcpListener::bind(s.c.server_addr.clone()).await?;
-    info!("running http://{}", s.c.server_addr);
+    info!("[OK] GATEWAY: http://{}", s.c.server_addr);
     axum::serve(tcp, app)
         .with_graceful_shutdown(shutdown_signal())
         .await?;
