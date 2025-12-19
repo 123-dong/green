@@ -1,16 +1,13 @@
-use crate::repo::{ArcRepo, UserDb};
+use crate::repo::{ArcFollowRepo, ArcUserRepo, UserDb};
 use lib::errors::{InfraError, ServiceError};
 use lib::proto::user::v1::User;
 use std::sync::Arc;
 use uuid::Uuid;
 
-pub type ArcService = Arc<AppService>;
+pub type ArcUserSvc = Arc<UserSvc>;
+pub type ArcFollowSvc = Arc<FollowSvc>;
 
-pub struct AppService {
-    r: ArcRepo,
-}
-
-impl From<UserDb> for lib::proto::user::v1::User {
+impl From<UserDb> for User {
     fn from(u: UserDb) -> Self {
         Self {
             id: u.id.into(),
@@ -22,8 +19,12 @@ impl From<UserDb> for lib::proto::user::v1::User {
     }
 }
 
-impl AppService {
-    pub fn new(r: ArcRepo) -> Self {
+pub struct UserSvc {
+    r: ArcUserRepo,
+}
+
+impl UserSvc {
+    pub fn new(r: ArcUserRepo) -> Self {
         Self { r }
     }
 
@@ -54,6 +55,15 @@ impl AppService {
         } else {
             Err(ServiceError::NotFound(id.into()))
         }
+    }
+}
+
+pub struct FollowSvc {
+    r: ArcFollowRepo,
+}
+impl FollowSvc {
+    pub fn new(r: ArcFollowRepo) -> Self {
+        Self { r }
     }
 
     pub async fn set_follow(

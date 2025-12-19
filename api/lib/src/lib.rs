@@ -16,4 +16,9 @@ pub mod proto {
             include!("../gen/post.v1.rs");
         }
     }
+    pub mod follow {
+        pub mod v1 {
+            include!("../gen/follow.v1.rs");
+        }
+    }
 }

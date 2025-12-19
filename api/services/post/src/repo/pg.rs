@@ -1,19 +1,19 @@
-use crate::repo::{AppRepo, PostDb};
+use crate::repo::{PostDb, PostRepo};
 use lib::db::DbPool;
 use lib::errors::InfraError;
 use uuid::Uuid;
 
-pub struct PgPostRepo {
+pub struct PgRepo {
     p: DbPool,
 }
-impl PgPostRepo {
+impl PgRepo {
     pub fn new(p: DbPool) -> Self {
         Self { p }
     }
 }
 
 #[tonic::async_trait]
-impl AppRepo for PgPostRepo {
+impl PostRepo for PgRepo {
     async fn create(
         &self,
         author_id: &Uuid,

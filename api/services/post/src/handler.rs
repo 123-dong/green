@@ -1,19 +1,19 @@
-use crate::service::ArcService;
+use crate::service::ArcPostSvc;
 use lib::proto::post::v1::ListRes;
 use tonic::Response;
 
-pub struct AppGrpc {
-    pub s: ArcService,
+pub struct PostGrpc {
+    pub s: ArcPostSvc,
 }
 
-impl AppGrpc {
-    pub fn new(s: ArcService) -> Self {
+impl PostGrpc {
+    pub fn new(s: ArcPostSvc) -> Self {
         Self { s }
     }
 }
 
 #[tonic::async_trait]
-impl lib::proto::post::v1::post_service_server::PostService for AppGrpc {
+impl lib::proto::post::v1::post_service_server::PostService for PostGrpc {
     async fn create(
         &self,
         request: tonic::Request<lib::proto::post::v1::CreateReq>,

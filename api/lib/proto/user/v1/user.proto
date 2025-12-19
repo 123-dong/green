@@ -20,18 +20,8 @@ message GetReq {
   string sub = 2;
 }
 
-message IdReq{
+message DeleteReq {
   string id = 1;
-}
-
-message FollowReq {
-  string src_id = 1;
-  string target_id = 2;
-  bool set = 3;
-}
-
-message ListFollowRes {
-  repeated string ids = 1;
 }
 
 message Empty {}
@@ -39,8 +29,5 @@ message Empty {}
 service UserService {
   rpc Create    (CreateReq)  returns (User);
   rpc Get       (GetReq)     returns (User);
-  rpc Delete    (IdReq)      returns (Empty);
-
-  rpc SetFollow (FollowReq)  returns (Empty);
-  rpc ListFollow (IdReq)     returns (ListFollowRes);
+  rpc Delete    (DeleteReq)  returns (Empty);
 }

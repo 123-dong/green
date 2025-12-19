@@ -1,18 +1,16 @@
-use crate::service::ArcService;
+use crate::service::{ArcFollowSvc, ArcUserSvc};
 use tonic::{Response, Status};
 
-pub struct AppGrpc {
-    pub s: ArcService,
+pub struct UserGrpc {
+    pub s: ArcUserSvc,
 }
-
-impl AppGrpc {
-    pub fn new(s: ArcService) -> Self {
+impl UserGrpc {
+    pub fn new(s: ArcUserSvc) -> Self {
         Self { s }
     }
 }
-
 #[tonic::async_trait]
-impl lib::proto::user::v1::user_service_server::UserService for AppGrpc {
+impl lib::proto::user::v1::user_service_server::UserService for UserGrpc {
     async fn create(
         &self,
         request: tonic::Request<lib::proto::user::v1::CreateReq>,
@@ -36,29 +34,43 @@ impl lib::proto::user::v1::user_service_server::UserService for AppGrpc {
 
     async fn delete(
         &self,
-        request: tonic::Request<lib::proto::user::v1::IdReq>,
+        request: tonic::Request<lib::proto::user::v1::DeleteReq>,
     ) -> Result<Response<lib::proto::user::v1::Empty>, Status> {
         let req = request.into_inner();
         self.s.delete_user(&req.id).await?;
         Ok(Response::new(lib::proto::user::v1::Empty {}))
     }
+}
 
-    async fn set_follow(
+pub struct FollowGrpc {
+    pub s: ArcFollowSvc,
+}
+impl FollowGrpc {
+    pub fn new(s: ArcFollowSvc) -> Self {
+        Self { s }
+    }
+}
+#[tonic::async_trait]
+impl lib::proto::follow::v1::follow_service_server::FollowService for FollowGrpc {
+    async fn set(
         &self,
-        request: tonic::Request<lib::proto::user::v1::FollowReq>,
-    ) -> std::result::Result<tonic::Response<lib::proto::user::v1::Empty>, tonic::Status> {
-        let r = request.into_inner();
-        self.s.set_follow(&r.src_id, &r.target_id, r.set).await?;
-        Ok(Response::new(lib::proto::user::v1::Empty {}))
+        request: tonic::Request<lib::proto::follow::v1::SetReq>,
+    ) -> std::result::Result<tonic::Response<lib::proto::follow::v1::Empty>, tonic::Status> {
+        let req = request.into_inner();
+        self.s
+            .set_follow(&req.src_id, &req.target_id, req.follow)
+            .await?;
+        Ok(Response::new(lib::proto::follow::v1::Empty {}))
     }
 
-    async fn list_follow(
+    async fn list(
         &self,
-        request: tonic::Request<lib::proto::user::v1::IdReq>,
-    ) -> std::result::Result<tonic::Response<lib::proto::user::v1::ListFollowRes>, tonic::Status>
-    {
-        let body = request.into_inner();
-        let ids = self.s.list_follow(&body.id).await?;
-        Ok(Response::new(lib::proto::user::v1::ListFollowRes { ids }))
+        request: tonic::Request<lib::proto::follow::v1::ListReq>,
+    ) -> std::result::Result<tonic::Response<lib::proto::follow::v1::ListRes>, tonic::Status> {
+        let req = request.into_inner();
+        let target_ids = self.s.list_follow(&req.src_id).await?;
+        Ok(Response::new(lib::proto::follow::v1::ListRes {
+            target_ids,
+        }))
     }
 }

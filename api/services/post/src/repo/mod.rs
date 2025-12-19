@@ -5,8 +5,8 @@ use std::sync::Arc;
 use time::OffsetDateTime;
 use uuid::Uuid;
 
-pub use pg::PgPostRepo;
-pub type ArcRepo = Arc<dyn AppRepo>;
+pub use pg::PgRepo;
+pub type ArcPostRepo = Arc<dyn PostRepo>;
 
 #[derive(Debug, serde::Serialize, serde::Deserialize)]
 pub struct PostDb {
@@ -18,17 +18,14 @@ pub struct PostDb {
 }
 
 #[tonic::async_trait]
-pub trait AppRepo: Send + Sync {
+pub trait PostRepo: Send + Sync {
     async fn create(
         &self,
         author_id: &Uuid,
         content: &str,
         media_url: Option<&str>,
     ) -> Result<PostDb, InfraError>;
-
     async fn get_by_id(&self, id: &Uuid) -> Result<Option<PostDb>, InfraError>;
-
     async fn delete_by_id(&self, id: &Uuid) -> Result<bool, InfraError>;
-
     async fn list_by_id(&self, id: &Uuid) -> Result<Vec<PostDb>, InfraError>;
 }
