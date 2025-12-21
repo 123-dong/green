@@ -24,7 +24,7 @@ pub enum InfraError {
     #[error(transparent)]
     Uuid(#[from] uuid::Error),
     #[error(transparent)]
-    Oauth2Url(#[from] oauth2::url::ParseError),
+    OidcUrl(#[from] openidconnect::url::ParseError),
     #[error(transparent)]
     AxumUri(#[from] axum::http::uri::InvalidUri),
 

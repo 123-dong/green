@@ -60,8 +60,7 @@ pub async fn h_login(
             nonce.secret(),
             SHORT_LIVED_SECONDS,
         ));
-
-    info!("[LOGIN]");
+    // info!("[LOGIN]");
     Ok((jar, Redirect::temporary(auth_url.as_str())))
 }
 
@@ -120,21 +119,19 @@ pub async fn h_callback(
         .remove(clear_cookie(OIDC_NONCE_COOKIE))
         .add(build_cookie(APP_JWT_COOKIE, &jwt, LONG_LIVED_SECONDS));
 
-    info!("[CALLBACK]");
     Ok((jar, Redirect::to(&s.c.client_redirect_url)))
 }
 
-pub async fn h_logout(j: CookieJar) -> impl IntoResponse {
-    info!("[LOGOUT] Clearing JWT cookie");
-    j.remove(clear_cookie(APP_JWT_COOKIE))
-}
+// pub async fn h_logout(j: CookieJar) -> impl IntoResponse {
+//     j.remove(clear_cookie(APP_JWT_COOKIE))
+// }
 
 pub async fn h_public_key(State(s): State<ArcState>) -> impl IntoResponse {
-    info!("[PUBLIC_KEY] Serving public key");
+    info!("[PUBLIC_KEY]");
     (
         [
             (axum::http::header::CONTENT_TYPE, "text/plain"),
-            (axum::http::header::CACHE_CONTROL, "public, max-age=1800"), //cache 30min
+            (axum::http::header::CACHE_CONTROL, "public, max-age=1800"),
         ],
         s.c.public_pem.clone(),
     )

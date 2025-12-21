@@ -44,11 +44,16 @@ pub async fn h_login_proxy(State(s): State<ArcState>) -> Result<impl IntoRespons
 
     let mut response = axum::http::Response::builder().status(status);
     *response.headers_mut().unwrap() = headers;
+    info!("[LOGIN]");
     Ok(response.body(axum::body::Body::from(body)).unwrap())
 }
 
 pub async fn h_logout(j: CookieJar) -> impl IntoResponse {
+    // info!("[LOGOUT]");
     let j = j.remove(clear_cookie(APP_JWT_COOKIE));
-    info!("[LOGOUT]");
-    (StatusCode::OK, j)
+    (StatusCode::NO_CONTENT, j)
 }
+
+// pub async fn h_feed(State(s): State<ArcState>) -> impl IntoResponse {
+//   let feed = s.post_grpc.list(request)
+// }

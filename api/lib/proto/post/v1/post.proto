@@ -31,8 +31,8 @@ message ListRes {
 }
 
 service PostService {
-  rpc Create (CreateReq) returns (Post);
-  rpc Get (IdReq) returns (Post);
-  rpc Delete (IdReq) returns (Empty);
-  rpc List (ListReq) returns (ListRes);
+  rpc Create  (CreateReq)  returns (Post);
+  rpc Get     (IdReq)      returns (Post);
+  rpc Delete  (IdReq)      returns (Empty);
+  rpc List    (ListReq)    returns (ListRes);
 }

@@ -10,10 +10,8 @@ tokio = { workspace = true }
 axum = { workspace = true }
 axum-extra = { workspace = true }
 tonic = { workspace = true }
-# oauth2 = { workspace = true }
 openidconnect = { workspace = true }
 jsonwebtoken = { workspace = true }
-# reqwest = { workspace = true }
 time = { workspace = true }
 serde = { workspace = true }
 tracing = { workspace = true }
