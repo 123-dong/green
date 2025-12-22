@@ -1,35 +1,52 @@
 use crate::errors::InfraError;
-use jsonwebtoken::{Algorithm, DecodingKey, Validation, decode};
+use jsonwebtoken::{Algorithm, DecodingKey, EncodingKey, Header, Validation, decode, encode};
 
-pub const LONG_LIVED_SECONDS: i64 = 1800;
-pub const SHORT_LIVED_SECONDS: i64 = 300;
 pub const APP_JWT_COOKIE: &str = "app_jwt";
-pub const OIDC_PKCE_COOKIE: &str = "oidc_pkce";
-pub const OIDC_STATE_COOKIE: &str = "oidc_state";
-pub const OIDC_NONCE_COOKIE: &str = "oidc_nonce";
+const ISSUER: &str = "auth-service";
+const AUDIENCE: &str = "gateway-service";
+const KEY_ID: &str = "auth-key-v1";
 
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
-pub struct Claims {
+pub struct AppClaims {
+    pub id: String,
     pub sub: String,
     pub email: String,
     pub name: String,
+    pub iss: String,
+    pub aud: Vec<String>,
+    pub iat: i64,
     pub exp: i64,
 }
-impl Claims {
-    pub fn new(sub: String, name: String, email: String, age_seconds: i64) -> Self {
+impl AppClaims {
+    pub fn new(id: &str, sub: &str, name: &str, email: &str, exp_secs: i64) -> Self {
         let now = time::OffsetDateTime::now_utc().unix_timestamp();
         Self {
-            sub,
-            email,
-            name,
-            exp: now + age_seconds,
+            id: id.into(),
+            sub: sub.into(),
+            email: email.into(),
+            name: name.into(),
+            iss: ISSUER.into(),
+            aud: vec![AUDIENCE.into()],
+            iat: now,
+            exp: now + exp_secs,
         }
     }
 }
 
-pub fn verify_jwt(public_key: &Vec<u8>, token: &str) -> Result<Claims, InfraError> {
+pub fn generate_jwt(private_key: &Vec<u8>, c: AppClaims) -> Result<String, InfraError> {
+    let mut header = Header::new(Algorithm::RS256);
+    header.kid = Some(KEY_ID.into());
+    let key = EncodingKey::from_rsa_pem(private_key)?;
+    Ok(encode(&header, &c, &key)?)
+}
+
+pub fn verify_jwt(public_key: &Vec<u8>, token: &str) -> Result<AppClaims, InfraError> {
     let key = DecodingKey::from_rsa_pem(public_key)?;
-    let valid = Validation::new(Algorithm::RS256);
-    let token_data = decode::<Claims>(token, &key, &valid)?;
+    let mut valid = Validation::new(Algorithm::RS256);
+    valid.set_required_spec_claims(&["exp", "iat", "sub", "iss", "aud"]);
+    valid.set_issuer(&[ISSUER]);
+    valid.set_audience(&[AUDIENCE]);
+    valid.leeway = 10;
+    let token_data = decode::<AppClaims>(token, &key, &valid)?;
     Ok(token_data.claims)
 }

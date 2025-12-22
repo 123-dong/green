@@ -22,7 +22,8 @@ async fn main() -> Result<(), InfraError> {
         .route("/api/logout", post(h_logout));
 
     let protected = Router::new()
-        .route("/api/me", get(h_profile))
+        .route("/api/me", get(h_me))
+        .route("/api/feed", get(h_feed))
         .layer(middleware::from_fn_with_state(s.clone(), h_jwt_middleware));
 
     let app = Router::new()

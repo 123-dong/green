@@ -7,7 +7,7 @@ mkdir -p logs
 pids=()
 
 cleanup() {
-  echo "stopping services..."
+  echo "stopping all..."
   for pid in $pids; do
     kill "$pid" 2>/dev/null || true
   done
@@ -32,9 +32,9 @@ cargo run -p user > logs/user.log 2>&1 &
 pids+=($!)
 wait_port 50051
 
-# cargo run -p post > logs/post.log 2>&1 &
-# pids+=($!)
-# wait_port 50052
+cargo run -p post > logs/post.log 2>&1 &
+pids+=($!)
+wait_port 50052
 
 cargo run -p gateway > logs/gateway.log 2>&1 &
 pids+=($!)

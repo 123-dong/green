@@ -1,18 +1,33 @@
-use crate::service::clear_cookie;
 use crate::state::ArcState;
 use axum::extract::{Extension, State};
 use axum::{Json, http::StatusCode, response::IntoResponse};
-use axum_extra::extract::CookieJar;
+use axum_extra::extract::{CookieJar, cookie::Cookie};
 use lib::errors::ServiceError;
-use lib::jwt_util::{APP_JWT_COOKIE, Claims, verify_jwt};
+use lib::jwt_util::{APP_JWT_COOKIE, AppClaims, verify_jwt};
 use tracing::info;
 
-pub async fn h_profile(Extension(c): Extension<Claims>) -> impl IntoResponse {
-    Json(Claims {
-        sub: c.sub,
-        email: c.email,
+fn build_cookie(name: &str, value: &str, age_secs: i64) -> Cookie<'static> {
+    Cookie::build((name.to_owned(), value.to_owned()))
+        .path("/")
+        .secure(false) // dev only
+        .same_site(axum_extra::extract::cookie::SameSite::None) // dev only
+        .http_only(true)
+        .max_age(time::Duration::seconds(age_secs))
+        .build()
+}
+fn clear_cookie(name: &str) -> Cookie<'static> {
+    build_cookie(name, "", 0)
+}
+
+pub async fn h_me(Extension(c): Extension<AppClaims>) -> impl IntoResponse {
+    #[derive(serde::Serialize)]
+    struct UserInfo {
+        name: String,
+        email: String,
+    }
+    Json(UserInfo {
         name: c.name,
-        exp: c.exp,
+        email: c.email,
     })
 }
 
@@ -54,6 +69,23 @@ pub async fn h_logout(j: CookieJar) -> impl IntoResponse {
     (StatusCode::NO_CONTENT, j)
 }
 
-// pub async fn h_feed(State(s): State<ArcState>) -> impl IntoResponse {
-//   let feed = s.post_grpc.list(request)
-// }
+pub async fn h_feed(
+    State(s): State<ArcState>,
+    Extension(c): Extension<AppClaims>,
+) -> Result<impl IntoResponse, ServiceError> {
+    info!("[debug] list post from {}", c.email);
+    let req = lib::proto::post::v1::ListReq { user_id: c.id };
+
+    let post = s
+        .post_grpc
+        .clone()
+        .list(req)
+        .await
+        .map_err(|e| {
+            tracing::error!("post_grpc.list error: {e}");
+            ServiceError::Unknown
+        })?
+        .into_inner();
+
+    Ok(Json(post))
+}

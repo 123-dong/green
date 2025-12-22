@@ -1,17 +1,25 @@
-use crate::service::*;
-use crate::state::ArcState;
+use crate::{service::*, state::ArcState};
 use axum::{
     extract::{Query, State},
     response::{IntoResponse, Redirect},
 };
 use axum_extra::extract::{CookieJar, cookie::Cookie};
-use lib::errors::{InfraError, ServiceError};
-use lib::jwt_util::*;
+use lib::{
+    errors::{InfraError, ServiceError},
+    jwt_util::{APP_JWT_COOKIE, generate_jwt},
+};
 use openidconnect::{
-    AuthorizationCode, CsrfToken, Nonce, PkceCodeChallenge, PkceCodeVerifier, Scope, TokenResponse,
-    core::CoreAuthenticationFlow, reqwest::async_http_client,
+    AccessTokenHash, AuthorizationCode, CsrfToken, Nonce, OAuth2TokenResponse, PkceCodeChallenge,
+    PkceCodeVerifier, Scope, TokenResponse, core::CoreAuthenticationFlow,
+    reqwest::async_http_client,
 };
 use tracing::info;
+
+const LONG_LIVED_SECS: i64 = 1800;
+const SHORT_LIVED_SECS: i64 = 300;
+const OIDC_PKCE_COOKIE: &str = "oidc_pkce";
+const OIDC_STATE_COOKIE: &str = "oidc_state";
+const OIDC_NONCE_COOKIE: &str = "oidc_nonce";
 
 fn build_cookie(name: &str, value: &str, age_secs: i64) -> Cookie<'static> {
     Cookie::build((name.to_owned(), value.to_owned()))
@@ -48,17 +56,17 @@ pub async fn h_login(
         .add(build_cookie(
             OIDC_PKCE_COOKIE,
             pkce_verifier.secret(),
-            SHORT_LIVED_SECONDS,
+            SHORT_LIVED_SECS,
         ))
         .add(build_cookie(
             OIDC_STATE_COOKIE,
             csrf_token.secret(),
-            SHORT_LIVED_SECONDS,
+            SHORT_LIVED_SECS,
         ))
         .add(build_cookie(
             OIDC_NONCE_COOKIE,
             nonce.secret(),
-            SHORT_LIVED_SECONDS,
+            SHORT_LIVED_SECS,
         ));
     // info!("[LOGIN]");
     Ok((jar, Redirect::temporary(auth_url.as_str())))
@@ -83,7 +91,7 @@ pub async fn h_callback(
         return Err(ServiceError::Forbidden);
     }
 
-    let token = s
+    let token_response = s
         .oidc_client
         .exchange_code(AuthorizationCode::new(q.code))
         .set_pkce_verifier(PkceCodeVerifier::new(pkce_cookie.value().into()))
@@ -91,40 +99,59 @@ pub async fn h_callback(
         .await
         .map_err(|e| ServiceError::BadRequest(format!("token exchange fail: {e}")))?;
 
-    let id_token = token
+    let id_token = token_response
         .id_token()
         .ok_or_else(|| ServiceError::NotFound("missing id token".into()))?;
-    let id_claims = id_token
+    let claims = id_token
         .claims(
             &s.oidc_client.id_token_verifier(),
             &Nonce::new(nonce_cookie.value().into()),
         )
         .map_err(|e| InfraError::Other(format!("claims exchange fail: {e}")))?;
 
-    let sub = id_claims.subject();
-    let email = id_claims
+    if let Some(expected_access_token_hash) = claims.access_token_hash() {
+        let actual_access_token_hash = AccessTokenHash::from_token(
+            token_response.access_token(),
+            &id_token.signing_alg().map_err(|_| ServiceError::Unknown)?,
+        )
+        .map_err(|_| ServiceError::Unknown)?;
+        if actual_access_token_hash != *expected_access_token_hash {
+            return Err(ServiceError::BadRequest("invalid access token".into()));
+        }
+    }
+
+    let sub = claims.subject();
+    let email = claims
         .email()
         .ok_or_else(|| ServiceError::NotFound("missing email".into()))?;
-    let name = id_claims
+    let name = claims
         .name()
         .and_then(|n| n.get(None))
         .ok_or_else(|| ServiceError::NotFound("missing name".into()))?;
 
-    let claims = create_or_get(&s, sub, email, name, LONG_LIVED_SECONDS).await?;
-    let jwt = generate_jwt(&s.c.private_pem, claims).map_err(ServiceError::from)?;
+    // let userinfo: CoreUserInfoClaims = s
+    //     .oidc_client
+    //     .user_info(token_response.access_token().to_owned(), None)
+    //     .map_err(|_| ServiceError::NotFound("no user info endpoint".into()))?
+    //     .request_async(async_http_client)
+    //     .await
+    //     .map_err(|_| ServiceError::BadRequest("Failed requesting user info".into()))?;
+
+    let app_claims = create_app_claims(&s, &sub, &email, &name, LONG_LIVED_SECS).await?;
+    let app_jwt = generate_jwt(&s.c.private_pem, app_claims).map_err(ServiceError::from)?;
 
     let jar = j
         .remove(clear_cookie(OIDC_STATE_COOKIE))
         .remove(clear_cookie(OIDC_PKCE_COOKIE))
         .remove(clear_cookie(OIDC_NONCE_COOKIE))
-        .add(build_cookie(APP_JWT_COOKIE, &jwt, LONG_LIVED_SECONDS));
+        .add(build_cookie(APP_JWT_COOKIE, &app_jwt, LONG_LIVED_SECS));
 
     Ok((jar, Redirect::to(&s.c.client_redirect_url)))
 }
 
-// pub async fn h_logout(j: CookieJar) -> impl IntoResponse {
-//     j.remove(clear_cookie(APP_JWT_COOKIE))
-// }
+pub async fn h_clear_cookie(j: CookieJar) -> impl IntoResponse {
+    j.remove(clear_cookie(APP_JWT_COOKIE))
+}
 
 pub async fn h_public_key(State(s): State<ArcState>) -> impl IntoResponse {
     info!("[PUBLIC_KEY]");

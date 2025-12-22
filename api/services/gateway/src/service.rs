@@ -1,14 +1,18 @@
-use axum_extra::extract::cookie::Cookie;
+// use crate::state::ArcState;
+// use axum::Json;
+// use axum::response::IntoResponse;
+// use lib::errors::ServiceError;
+// use lib::proto::post::v1::ListReq;
 
-pub fn build_cookie(name: &str, value: &str, age_secs: i64) -> Cookie<'static> {
-    Cookie::build((name.to_owned(), value.to_owned()))
-        .path("/")
-        .secure(false) // dev only
-        .same_site(axum_extra::extract::cookie::SameSite::None) // dev only
-        .http_only(true)
-        .max_age(time::Duration::seconds(age_secs))
-        .build()
-}
-pub fn clear_cookie(name: &str) -> Cookie<'static> {
-    build_cookie(name, "", 0)
-}
+// pub async fn s_feed(s: ArcState) -> Result<impl IntoResponse, ServiceError> {
+//     let req = ListReq { user_id: "".into() };
+//     let post = s
+//         .post_grpc
+//         .clone()
+//         .list(req)
+//         .await
+//         .map_err(|e| ServiceError::BadRequest(format!("{e}")))?
+//         .into_inner();
+
+//     Ok(Json(post))
+// }
