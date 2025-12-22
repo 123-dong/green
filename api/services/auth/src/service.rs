@@ -1,7 +1,7 @@
 use crate::state::ArcState;
 use lib::errors::ServiceError;
 use lib::jwt_util::AppClaims;
-use lib::proto::user::v1::{CreateReq, GetReq};
+use lib::proto::user::v1::{CreateReq, GetSubReq};
 use tracing::info;
 
 pub async fn create_app_claims(
@@ -12,13 +12,9 @@ pub async fn create_app_claims(
     exp_secs: i64,
 ) -> Result<AppClaims, ServiceError> {
     let mut client = s.user_grpc.clone();
+    let sub_req = GetSubReq { sub: sub.into() };
 
-    let get_req = GetReq {
-        id: None,
-        sub: sub.into(),
-    };
-
-    match client.get(get_req).await {
+    match client.get_sub(sub_req).await {
         Ok(r) => {
             let u = r.into_inner();
             info!("[GET] {}", u.email);

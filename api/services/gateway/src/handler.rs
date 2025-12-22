@@ -69,17 +69,50 @@ pub async fn h_logout(j: CookieJar) -> impl IntoResponse {
     (StatusCode::NO_CONTENT, j)
 }
 
+#[derive(serde::Serialize)]
+struct PostPayload {
+    id: String,
+    author_name: String,
+    // avatar: String,
+    content: String,
+    media: String,
+    created_at: String,
+}
+
+impl PostPayload {
+    fn new(
+        id: &str,
+        author_name: &str,
+        // author_avt: &str,
+        content: &str,
+        media: &str,
+        created_at: &str,
+    ) -> Self {
+        Self {
+            id: id.into(),
+            author_name: author_name.into(),
+            // avatar: author_avt.into(),
+            content: content.into(),
+            media: media.into(),
+            created_at: created_at.into(),
+        }
+    }
+}
+
 pub async fn h_feed(
     State(s): State<ArcState>,
     Extension(c): Extension<AppClaims>,
 ) -> Result<impl IntoResponse, ServiceError> {
     info!("[debug] list post from {}", c.email);
-    let req = lib::proto::post::v1::ListReq { user_id: c.id };
 
-    let post = s
-        .post_grpc
-        .clone()
-        .list(req)
+    let mut post_client = s.post_grpc.clone();
+    let mut user_client = s.user_grpc.clone();
+
+    // 1. Lấy posts
+    let post_info = post_client
+        .list(lib::proto::post::v1::ListReq {
+            user_id: c.id.clone(),
+        })
         .await
         .map_err(|e| {
             tracing::error!("post_grpc.list error: {e}");
@@ -87,5 +120,53 @@ pub async fn h_feed(
         })?
         .into_inner();
 
-    Ok(Json(post))
+    if post_info.posts.is_empty() {
+        return Ok(Json(Vec::<PostPayload>::new()));
+    }
+
+    // 2. Gom author_id (unique)
+    use std::collections::HashSet;
+    let author_ids: Vec<String> = post_info
+        .posts
+        .iter()
+        .map(|p| p.author_id.clone())
+        .collect::<HashSet<_>>()
+        .into_iter()
+        .collect();
+
+    // 3. Gọi user GetBulk 1 lần
+    let users_res = user_client
+        .get_bulk(lib::proto::user::v1::GetBulkReq { ids: author_ids })
+        .await
+        .map_err(|e| {
+            tracing::error!("user_grpc.get_bulk error: {e}");
+            ServiceError::Unknown
+        })?
+        .into_inner();
+
+    // 4. Build map user_id -> user
+    use std::collections::HashMap;
+    let user_map: HashMap<String, lib::proto::user::v1::User> = users_res
+        .users
+        .into_iter()
+        .map(|u| (u.id.clone(), u))
+        .collect();
+
+    // 5. Merge sang PostPayload
+    let posts_payload: Vec<PostPayload> = post_info
+        .posts
+        .into_iter()
+        .filter_map(|p| {
+            let user = user_map.get(&p.author_id)?;
+            Some(PostPayload::new(
+                &p.id,
+                &user.name,
+                &p.content,
+                &p.media_url,
+                &p.created_at,
+            ))
+        })
+        .collect();
+
+    Ok(Json(posts_payload))
 }

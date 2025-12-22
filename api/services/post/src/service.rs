@@ -1,6 +1,5 @@
 use crate::repo::{ArcPostRepo, PostDb};
 use lib::errors::{InfraError, ServiceError};
-use lib::proto::post::v1::Post;
 use std::sync::Arc;
 use uuid::Uuid;
 
@@ -8,18 +7,6 @@ pub type ArcPostSvc = Arc<PostSvc>;
 
 pub struct PostSvc {
     r: ArcPostRepo,
-}
-
-impl From<PostDb> for lib::proto::post::v1::Post {
-    fn from(value: PostDb) -> Self {
-        Self {
-            id: value.id.to_string(),
-            author_id: value.author_id.to_string(),
-            content: value.content,
-            media_url: value.media_url.unwrap_or_default(),
-            created_at: value.created_at.to_string(),
-        }
-    }
 }
 
 impl PostSvc {
@@ -32,37 +19,35 @@ impl PostSvc {
         author_id: &str,
         content: &str,
         media_url: Option<&str>,
-    ) -> Result<Post, ServiceError> {
+    ) -> Result<PostDb, ServiceError> {
         let id = Uuid::parse_str(&author_id).map_err(InfraError::from)?;
-        let res = self.r.create(&id, content, media_url).await?;
-        Ok(res.into())
+        let post = self.r.create(&id, content, media_url).await?;
+        Ok(post)
     }
 
-    pub async fn get_post(&self, id: &str) -> Result<Post, ServiceError> {
-        let id = Uuid::parse_str(&id).map_err(InfraError::from)?;
-        let res = self
+    pub async fn get_post(&self, id: &str) -> Result<PostDb, ServiceError> {
+        let uuid = Uuid::parse_str(&id).map_err(InfraError::from)?;
+        let post = self
             .r
-            .get_by_id(&id)
+            .get_by_id(&uuid)
             .await?
-            .ok_or_else(|| ServiceError::NotFound(id.into()))?;
-        Ok(res.into())
+            .ok_or_else(|| ServiceError::NotFound(uuid.into()))?;
+        Ok(post)
     }
 
     pub async fn delete_post(&self, id: &str) -> Result<(), ServiceError> {
-        let id = Uuid::parse_str(&id).map_err(InfraError::from)?;
-        let del = self.r.delete_by_id(&id).await?;
+        let uuid = Uuid::parse_str(&id).map_err(InfraError::from)?;
+        let del = self.r.delete_by_id(&uuid).await?;
         if del {
             Ok(())
         } else {
-            Err(ServiceError::NotFound(id.into()))
+            Err(ServiceError::NotFound(uuid.into()))
         }
     }
 
-    pub async fn list_post(&self, id: &str) -> Result<Vec<Post>, ServiceError> {
-        let id = Uuid::parse_str(&id).map_err(InfraError::from)?;
-        let post = self.r.list_by_id(&id).await?;
-        let posts = post.into_iter().map(|p| p.into()).collect();
-
-        Ok(posts)
+    pub async fn list_post(&self, id: &str) -> Result<Vec<PostDb>, ServiceError> {
+        let uuid = Uuid::parse_str(&id).map_err(InfraError::from)?;
+        let post = self.r.list_by_id(&uuid).await?;
+        Ok(post)
     }
 }

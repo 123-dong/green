@@ -9,25 +9,36 @@ message User {
   string created_at = 5;
 }
 
+message Empty {}
+
+message GetBulkRes {
+  repeated User users = 1;
+}
+
+service UserService {
+  rpc GetId     (GetIdReq)   returns (User);
+  rpc GetSub    (GetSubReq)  returns (User);
+  rpc GetBulk   (GetBulkReq) returns (GetBulkRes);
+
+  rpc Create    (CreateReq)  returns (User);
+
+  rpc Delete    (GetIdReq)   returns (Empty);
+}
+
+message GetIdReq {
+  string id = 1;
+}
+
+message GetSubReq {
+  string sub = 1;
+}
+
 message CreateReq {
   string sub = 1;
   string email = 2;
   string name = 3;
 }
 
-message GetReq {
-  optional string id = 1;
-  string sub = 2;
-}
-
-message DeleteReq {
-  string id = 1;
-}
-
-message Empty {}
-
-service UserService {
-  rpc Create    (CreateReq)  returns (User);
-  rpc Get       (GetReq)     returns (User);
-  rpc Delete    (DeleteReq)  returns (Empty);
+message GetBulkReq {
+  repeated string ids = 1;
 }

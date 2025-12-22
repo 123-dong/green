@@ -26,6 +26,8 @@ CREATE TABLE users (
   sub text UNIQUE,
   email text NOT NULL UNIQUE,
   name text NOT NULL DEFAULT '',
+  # nickname text UNIQUE,
+  # avatar text DEFAULT '',
   password text DEFAULT '',
   created_at timestamptz NOT NULL DEFAULT now()
 );

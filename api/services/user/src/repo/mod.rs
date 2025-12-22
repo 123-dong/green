@@ -25,6 +25,7 @@ pub trait UserRepo: Send + Sync {
     async fn find_by_id(&self, id: &Uuid) -> Result<Option<UserDb>, InfraError>;
     async fn find_by_sub(&self, sub: &str) -> Result<Option<UserDb>, InfraError>;
     async fn delete_by_id(&self, id: &Uuid) -> Result<bool, InfraError>;
+    async fn get_bulk_ids(&self, ids: &[Uuid]) -> Result<Vec<UserDb>, InfraError>;
 }
 
 #[tonic::async_trait]

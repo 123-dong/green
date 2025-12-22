@@ -62,10 +62,26 @@ impl UserRepo for PgRepo {
     }
 
     async fn delete_by_id(&self, id: &Uuid) -> Result<bool, InfraError> {
-        let r = sqlx::query!("DELETE FROM users WHERE id = $1", id)
+        let del = sqlx::query!("DELETE FROM users WHERE id = $1", id)
             .execute(&self.p)
             .await?;
-        Ok(r.rows_affected() > 0)
+        Ok(del.rows_affected() > 0)
+    }
+
+    async fn get_bulk_ids(&self, ids: &[Uuid]) -> Result<Vec<UserDb>, InfraError> {
+        if ids.is_empty() {
+            return Ok(Vec::new());
+        }
+        let users = sqlx::query_as!(
+            UserDb,
+            "SELECT *
+            FROM users
+            WHERE id = ANY($1)",
+            ids
+        )
+        .fetch_all(&self.p)
+        .await?;
+        Ok(users)
     }
 }
 

@@ -12,7 +12,6 @@ export interface PostData {
 
 interface PostCardProps {
   post: PostData;
-
   viewMode?: "full" | "context" | "auto";
   className?: string;
 }
@@ -22,24 +21,21 @@ export const PostCard: FunctionComponent<PostCardProps> = ({
   viewMode = "auto",
   className = "",
 }) => {
-  const hasImage = !!(post.imgUrl && post.imgUrl.trim() !== "");
-
-  // Logic: Show overlay only if we have an image and aren't forced into 'context' mode
+  const hasImage = Boolean(post.imgUrl?.trim());
   const showOverlay = viewMode === "full" || (viewMode === "auto" && hasImage);
 
+  const cardClass = `
+    relative overflow-hidden rounded-xl break-inside-avoid mb-2 w-full
+    ${
+      showOverlay
+        ? "bg-gray-200"
+        : "bg-white border border-gray-100 shadow-sm p-4"
+    }
+    ${className}
+  `;
+
   return (
-    <article
-      className={`
-        relative overflow-hidden rounded-xl break-inside-avoid mb-2 w-full
-        ${
-          showOverlay
-            ? "bg-gray-200"
-            : "bg-white border border-gray-100 shadow-sm p-4"
-        }
-        ${className}
-      `}
-    >
-      {/* 1. MEDIA LAYER (Only if image exists and we aren't in text-only mode) */}
+    <article className={cardClass}>
       {showOverlay && hasImage && (
         <>
           <img
@@ -49,17 +45,14 @@ export const PostCard: FunctionComponent<PostCardProps> = ({
             loading="lazy"
             decoding="async"
           />
-          {/* Main Gradient Scrim - Only exists on images */}
           <div
             className="absolute inset-0 bg-gradient-to-t from-black/90 via-transparent to-transparent pointer-events-none"
-            aria-hidden="true"
+            aria-hidden
           />
         </>
       )}
 
-      {/* 2. CONTENT LAYER */}
       <div className={showOverlay ? "" : "flex flex-col h-full"}>
-        {/* Post Content (Text) */}
         <div
           className={
             showOverlay
@@ -68,41 +61,30 @@ export const PostCard: FunctionComponent<PostCardProps> = ({
           }
         >
           <p
-            className={`
-              leading-snug font-medium
-              ${
-                showOverlay
-                  ? "text-[13px] text-white line-clamp-2 drop-shadow-sm"
-                  : "text-[14px] text-gray-800"
-              }
-            `}
+            className={
+              showOverlay
+                ? "text-[13px] text-white line-clamp-2 drop-shadow-sm leading-snug font-medium"
+                : "text-[14px] text-gray-800 leading-snug font-medium"
+            }
           >
             {post.content}
           </p>
         </div>
 
-        {/* Footer: Author & Action */}
         <footer
-          className={`
-            flex items-center justify-between
-            ${
-              showOverlay
-                ? "absolute bottom-3 left-0 right-0 px-3"
-                : "pt-3 border-t border-gray-50 mt-auto"
-            }
-          `}
+          className={
+            showOverlay
+              ? "absolute bottom-3 left-0 right-0 px-3 flex items-center justify-between"
+              : "pt-3 border-t border-gray-50 mt-auto flex items-center justify-between"
+          }
         >
           <div className="flex items-center gap-2 overflow-hidden mr-2">
-            {/* Avatar */}
             <div
-              className={`
-                flex-shrink-0 rounded-full overflow-hidden border
-                ${
-                  showOverlay
-                    ? "w-5 h-5 border-white/20"
-                    : "w-6 h-6 border-gray-100"
-                }
-              `}
+              className={
+                showOverlay
+                  ? "w-5 h-5 rounded-full overflow-hidden border border-white/20"
+                  : "w-6 h-6 rounded-full overflow-hidden border border-gray-100"
+              }
             >
               <img
                 src={post.authorAvtUrl}
@@ -112,21 +94,22 @@ export const PostCard: FunctionComponent<PostCardProps> = ({
               />
             </div>
 
-            {/* Meta Labels */}
             <div className="flex items-center gap-1.5 min-w-0">
               <span
-                className={`
-                  text-[11px] font-bold truncate
-                  ${showOverlay ? "text-white" : "text-gray-900"}
-                `}
+                className={
+                  showOverlay
+                    ? "text-[11px] font-bold truncate text-white"
+                    : "text-[11px] font-bold truncate text-gray-900"
+                }
               >
                 {post.authorName}
               </span>
               <span
-                className={`
-                  text-[10px] whitespace-nowrap flex-shrink-0
-                  ${showOverlay ? "text-white/80" : "text-gray-400"}
-                `}
+                className={
+                  showOverlay
+                    ? "text-[10px] whitespace-nowrap text-white/80"
+                    : "text-[10px] whitespace-nowrap text-gray-400"
+                }
               >
                 {showOverlay && <span className="mr-1 opacity-70">•</span>}
                 {post.timeAgo}
@@ -134,16 +117,15 @@ export const PostCard: FunctionComponent<PostCardProps> = ({
             </div>
           </div>
 
-          {/* Heart Icon */}
           <button
             type="button"
-            className="flex-shrink-0 focus:outline-none active:scale-95 transition-transform"
             aria-label="Like"
+            className="flex-shrink-0 focus:outline-none active:scale-95 transition-transform"
           >
             <Heart
-              className={`w-4 h-4 ${
-                showOverlay ? "text-white" : "text-gray-300"
-              }`}
+              className={
+                showOverlay ? "w-4 h-4 text-white" : "w-4 h-4 text-gray-300"
+              }
               strokeWidth={2.5}
             />
           </button>

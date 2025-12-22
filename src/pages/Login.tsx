@@ -32,7 +32,7 @@ function AuthBox({ user }: { user: User | null }) {
         <div>{user.name}</div>
         <div>{user.email}</div>
       </div>
-      <button onClick={logout} class="btn">
+      <button onClick={logout} class="btn btn-secondary">
         Logout
       </button>
     </div>
