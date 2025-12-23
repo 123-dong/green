@@ -11,22 +11,22 @@ members = [
 [workspace.dependencies]
 # ==== ASYNC & NETWORK ====
 axum = { version = "0.8", features = ["macros"] }
-axum-extra = { version = "0.10", features = ["cookie"] }
+axum-extra = { version = "0.12", features = ["cookie"] }
 reqwest = { version = "0.12", features = ["json", "cookies"] }
 tokio = { version = "1", features = ["full"] }
-tonic = "0.13"
-tonic-build = "0.13"
-tonic-reflection = "0.13"
+tonic = "0.13.1"
+# tonic-build = "0.13"
+# tonic-reflection = "0.13"
 tower-http = { version = "0.6", features = ["cors"] }
 
 # ==== DATABASE ====
-redis = { version = "0.32", features = [
+redis = { version = "0.32.7", features = [
     "aio",
     "tokio-comp",
     "connection-manager",
 ] }
 
-sqlx = { version = "0.7", features = [
+sqlx = { version = "0.7.3", features = [
     "runtime-tokio",
     "uuid",
     "time",
@@ -34,16 +34,16 @@ sqlx = { version = "0.7", features = [
 ] }
 
 # ==== AUTH ====
-jsonwebtoken = "9"
-openidconnect = "3"
+jsonwebtoken = "9.3.1"
+openidconnect = "3.5.0"
 
 # ==== UTILS ====
 dotenvy = "0.15"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 thiserror = "2"
-uuid = { version = "1.18", features = ["v4", "serde"] }
-prost = "0.13"
+uuid = { version = "1", features = ["v4", "serde"] }
+# prost = "0.13"
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["fmt", "time", "std"] }
 time = { version = "0.3", features = ["serde", "macros"] }

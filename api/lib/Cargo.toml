@@ -4,6 +4,9 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
+prost = "0.13.5"
+tonic-reflection = "0.13.1"
+
 tokio = { workspace = true }
 axum = { workspace = true }
 redis = { workspace = true }
@@ -18,10 +21,8 @@ time = { workspace = true }
 reqwest = { workspace = true }
 jsonwebtoken = { workspace = true }
 tonic = { workspace = true }
-tonic-reflection = { workspace = true }
-prost = { workspace = true }
 uuid = { workspace = true }
 openidconnect = { workspace = true }
 
 [build-dependencies]
-tonic-build = { workspace = true }
+tonic-build = "0.13.1"
