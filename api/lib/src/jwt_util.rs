@@ -11,20 +11,29 @@ pub struct AppClaims {
     pub id: String,
     pub sub: String,
     pub email: String,
-    pub name: String,
+    pub nickname: Option<String>,
+    pub avatar: Option<String>,
     pub iss: String,
     pub aud: Vec<String>,
     pub iat: i64,
     pub exp: i64,
 }
 impl AppClaims {
-    pub fn new(id: &str, sub: &str, name: &str, email: &str, exp_secs: i64) -> Self {
+    pub fn new(
+        id: &str,
+        sub: &str,
+        email: &str,
+        nickname: Option<&str>,
+        avatar: Option<&str>,
+        exp_secs: i64,
+    ) -> Self {
         let now = time::OffsetDateTime::now_utc().unix_timestamp();
         Self {
             id: id.into(),
             sub: sub.into(),
             email: email.into(),
-            name: name.into(),
+            nickname: nickname.map(|s| s.into()),
+            avatar: avatar.map(|s| s.into()),
             iss: ISSUER.into(),
             aud: vec![AUDIENCE.into()],
             iat: now,

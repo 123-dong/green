@@ -21,13 +21,13 @@ fn clear_cookie(name: &str) -> Cookie<'static> {
 
 pub async fn h_me(Extension(c): Extension<AppClaims>) -> impl IntoResponse {
     #[derive(serde::Serialize)]
-    struct UserInfo {
-        name: String,
-        email: String,
+    struct Info {
+        nickname: String,
+        avatar: String,
     }
-    Json(UserInfo {
-        name: c.name,
-        email: c.email,
+    Json(Info {
+        nickname: c.nickname.unwrap_or_default(),
+        avatar: c.avatar.unwrap_or_default(),
     })
 }
 
@@ -72,28 +72,28 @@ pub async fn h_logout(j: CookieJar) -> impl IntoResponse {
 #[derive(serde::Serialize)]
 struct PostPayload {
     id: String,
-    author_name: String,
-    // avatar: String,
+    nickname: String,
+    avatar: String,
     content: String,
-    media: String,
+    media_url: String,
     created_at: String,
 }
 
 impl PostPayload {
     fn new(
         id: &str,
-        author_name: &str,
-        // author_avt: &str,
+        nickname: &str,
+        avatar: &str,
         content: &str,
-        media: &str,
+        media_url: &str,
         created_at: &str,
     ) -> Self {
         Self {
             id: id.into(),
-            author_name: author_name.into(),
-            // avatar: author_avt.into(),
+            nickname: nickname.into(),
+            avatar: avatar.into(),
             content: content.into(),
-            media: media.into(),
+            media_url: media_url.into(),
             created_at: created_at.into(),
         }
     }
@@ -136,7 +136,7 @@ pub async fn h_feed(
 
     // 3. Gọi user GetBulk 1 lần
     let users_res = user_client
-        .get_bulk(lib::proto::user::v1::GetBulkReq { ids: author_ids })
+        .get_bulk(lib::proto::user::v1::IdsReq { ids: author_ids })
         .await
         .map_err(|e| {
             tracing::error!("user_grpc.get_bulk error: {e}");
@@ -146,7 +146,7 @@ pub async fn h_feed(
 
     // 4. Build map user_id -> user
     use std::collections::HashMap;
-    let user_map: HashMap<String, lib::proto::user::v1::User> = users_res
+    let user_map: HashMap<String, lib::proto::user::v1::UserRes> = users_res
         .users
         .into_iter()
         .map(|u| (u.id.clone(), u))
@@ -160,7 +160,8 @@ pub async fn h_feed(
             let user = user_map.get(&p.author_id)?;
             Some(PostPayload::new(
                 &p.id,
-                &user.name,
+                &user.nickname,
+                &user.avatar,
                 &p.content,
                 &p.media_url,
                 &p.created_at,

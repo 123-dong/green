@@ -13,7 +13,7 @@ message IdReq {
   string id = 1;
 }
 
-message Empty {};
+message Empty {}
 
 message CreateReq {
   string author_id = 1;
@@ -29,8 +29,8 @@ message ListRes {
 }
 
 service PostService {
-  rpc Create  (CreateReq)  returns (Post);
-  rpc Get     (IdReq)      returns (Post);
-  rpc Delete  (IdReq)      returns (Empty);
-  rpc List    (ListReq)    returns (ListRes);
+  rpc Create(CreateReq) returns (Post);
+  rpc Get(IdReq) returns (Post);
+  rpc Delete(IdReq) returns (Empty);
+  rpc List(ListReq) returns (ListRes);
 }

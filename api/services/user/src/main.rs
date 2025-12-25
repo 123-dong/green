@@ -8,11 +8,10 @@ use handler::{FollowGrpc, UserGrpc};
 use lib::db::init_pg_pool;
 use lib::errors::InfraError;
 use lib::proto::DESCRIPTOR;
-use lib::proto::follow::v1::follow_service_server::FollowServiceServer;
-use lib::proto::user::v1::user_service_server::UserServiceServer;
+use lib::proto::user::v1::{follow_server::FollowServer, user_server::UserServer};
 use lib::util::{new_logging, new_refl, shutdown_signal};
-use repo::{ArcFollowRepo, ArcUserRepo, PgRepo};
-use service::{FollowSvc, UserSvc};
+use repo::{ArcFollowR, ArcUserR, PgRepo};
+use service::{FollowS, UserS};
 use std::sync::Arc;
 use tracing::info;
 
@@ -23,19 +22,19 @@ async fn main() -> Result<(), InfraError> {
     let c = AppConfig::new()?;
     let p = init_pg_pool(&c.database_url, 5).await?;
 
-    let user_repo: ArcUserRepo = Arc::new(PgRepo::new(p.clone()));
-    let user_svc = Arc::new(UserSvc::new(user_repo));
+    let user_repo: ArcUserR = Arc::new(PgRepo::new(p.clone()));
+    let user_svc = Arc::new(UserS::new(user_repo));
     let user = UserGrpc::new(user_svc);
 
-    let follow_repo: ArcFollowRepo = Arc::new(PgRepo::new(p));
-    let follow_svc = Arc::new(FollowSvc::new(follow_repo));
+    let follow_repo: ArcFollowR = Arc::new(PgRepo::new(p));
+    let follow_svc = Arc::new(FollowS::new(follow_repo));
     let follow = FollowGrpc::new(follow_svc);
 
     info!("[OK] USER & FOLLOW: http://{}", c.server_addr);
     tonic::transport::Server::builder()
+        .add_service(UserServer::new(user))
+        .add_service(FollowServer::new(follow))
         .add_service(refl)
-        .add_service(UserServiceServer::new(user))
-        .add_service(FollowServiceServer::new(follow))
         .serve_with_shutdown(c.server_addr, shutdown_signal())
         .await?;
     Ok(())

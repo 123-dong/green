@@ -1,7 +1,7 @@
 use crate::config::AppConfig;
 use lib::errors::InfraError;
 use lib::proto::post::v1::post_service_client::PostServiceClient;
-use lib::proto::user::v1::user_service_client::UserServiceClient;
+use lib::proto::user::v1::user_client::UserClient;
 use std::sync::Arc;
 use std::time::Duration;
 use tonic::transport::Channel;
@@ -13,7 +13,7 @@ pub struct AppState {
     pub c: AppConfig,
     pub http_client: reqwest::Client,
     pub jwt_pk: Vec<u8>,
-    pub user_grpc: UserServiceClient<Channel>,
+    pub user_grpc: UserClient<Channel>,
     pub post_grpc: PostServiceClient<Channel>,
 }
 
@@ -38,7 +38,7 @@ impl AppState {
         let user_channel = Channel::from_shared(c.user_addr.clone())?
             .tcp_keepalive(Some(Duration::from_secs(30)))
             .connect_lazy();
-        let user_grpc = UserServiceClient::new(user_channel);
+        let user_grpc = UserClient::new(user_channel);
 
         let post_channel = Channel::from_shared(c.post_addr.clone())?
             .tcp_keepalive(Some(Duration::from_secs(30)))

@@ -1,44 +1,60 @@
 syntax = "proto3";
 package user.v1;
 
-message User {
-  string id = 1;
-  string sub = 2;
-  string email = 3;
-  string name = 4;
-  string created_at = 5;
+service User {
+  rpc Create(CreateReq) returns (UserRes);
+  rpc Update(UpdateReq) returns (UserRes);
+  rpc Delete(IdReq) returns (Empty);
+  rpc Get(IdReq) returns (UserRes);
+  rpc GetBulk(IdsReq) returns (UsersRes);
 }
 
-message Empty {}
-
-message GetBulkRes {
-  repeated User users = 1;
-}
-
-service UserService {
-  rpc GetId     (GetIdReq)   returns (User);
-  rpc GetSub    (GetSubReq)  returns (User);
-  rpc GetBulk   (GetBulkReq) returns (GetBulkRes);
-
-  rpc Create    (CreateReq)  returns (User);
-
-  rpc Delete    (GetIdReq)   returns (Empty);
-}
-
-message GetIdReq {
-  string id = 1;
-}
-
-message GetSubReq {
-  string sub = 1;
+service Follow {
+  rpc Set(SetReq) returns (Empty);
+  rpc List(IdReq) returns (IdsRes);
 }
 
 message CreateReq {
   string sub = 1;
   string email = 2;
-  string name = 3;
 }
 
-message GetBulkReq {
+message UserRes {
+  string id = 1;
+  string sub = 2;
+  string email = 3;
+  string nickname = 4;
+  string avatar = 5;
+}
+
+message IdReq {
+  string id = 1;
+}
+
+message Empty {}
+
+message UpdateReq {
+  string id = 1;
+  string nickname = 2;
+  string avatar = 3;
+}
+
+message IdsReq {
   repeated string ids = 1;
+}
+
+message UsersRes {
+  repeated UserRes users = 1;
+  // uint32 count = 2;
+}
+
+message SetReq {
+  string src_id = 1;
+  string target_id = 2;
+  bool following = 3;
+}
+
+message IdsRes {
+  repeated string ids = 1;
+  // uint32 count = 2;
 }

@@ -1,6 +1,6 @@
 use crate::config::AppConfig;
 use lib::errors::InfraError;
-use lib::proto::user::v1::user_service_client::UserServiceClient;
+use lib::proto::user::v1::user_client::UserClient;
 use openidconnect::core::{CoreClient, CoreProviderMetadata};
 use openidconnect::reqwest::async_http_client;
 use openidconnect::{ClientId, ClientSecret, IssuerUrl, RedirectUrl};
@@ -14,7 +14,7 @@ pub type ArcState = Arc<AppState>;
 pub struct AppState {
     pub c: AppConfig,
     pub oidc_client: CoreClient,
-    pub user_grpc: UserServiceClient<Channel>,
+    pub user_grpc: UserClient<Channel>,
 }
 
 impl AppState {
@@ -38,7 +38,7 @@ impl AppState {
         let channel = Channel::from_shared(c.user_addr.clone())?
             .tcp_keepalive(Some(Duration::from_secs(30)))
             .connect_lazy();
-        let user_grpc = UserServiceClient::new(channel);
+        let user_grpc = UserClient::new(channel);
 
         info!("[OK] AppState");
         Ok(Arc::new(Self {

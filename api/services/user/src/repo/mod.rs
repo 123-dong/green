@@ -6,31 +6,37 @@ use time::OffsetDateTime;
 use uuid::Uuid;
 
 pub use pg::PgRepo;
-pub type ArcUserRepo = Arc<dyn UserRepo>;
-pub type ArcFollowRepo = Arc<dyn FollowRepo>;
+pub type ArcUserR = Arc<dyn UserT>;
+pub type ArcFollowR = Arc<dyn FollowT>;
 
 #[derive(Debug, serde::Serialize, serde::Deserialize)]
 pub struct UserDb {
     pub id: Uuid,
-    pub sub: Option<String>,
+    pub sub: String,
     pub email: String,
-    pub name: Option<String>,
-    pub password: Option<String>,
+    pub nickname: Option<String>, // unique
+    pub avatar: Option<String>,
     pub created_at: OffsetDateTime,
 }
 
 #[tonic::async_trait]
-pub trait UserRepo: Send + Sync {
-    async fn create(&self, sub: &str, email: &str, name: &str) -> Result<UserDb, InfraError>;
-    async fn find_by_id(&self, id: &Uuid) -> Result<Option<UserDb>, InfraError>;
-    async fn find_by_sub(&self, sub: &str) -> Result<Option<UserDb>, InfraError>;
-    async fn delete_by_id(&self, id: &Uuid) -> Result<bool, InfraError>;
-    async fn get_bulk_ids(&self, ids: &[Uuid]) -> Result<Vec<UserDb>, InfraError>;
+pub trait UserT: Send + Sync {
+    async fn insert(&self, sub: &str, email: &str) -> Result<UserDb, InfraError>;
+    async fn delete_id(&self, id: &Uuid) -> Result<bool, InfraError>;
+    async fn find_id(&self, id: &Uuid) -> Result<Option<UserDb>, InfraError>;
+    async fn find_sub(&self, sub: &str) -> Result<Option<UserDb>, InfraError>;
+    async fn find_bulk_ids(&self, ids: &[Uuid]) -> Result<Vec<UserDb>, InfraError>;
+    async fn update(
+        &self,
+        id: &Uuid,
+        nickname: Option<&str>,
+        avatar: Option<&str>,
+    ) -> Result<UserDb, InfraError>;
 }
 
 #[tonic::async_trait]
-pub trait FollowRepo: Send + Sync {
-    async fn follow(&self, src_id: &Uuid, target_id: &Uuid) -> Result<bool, InfraError>;
-    async fn unfollow(&self, src_id: &Uuid, target_id: &Uuid) -> Result<bool, InfraError>;
-    async fn list_follow_ids(&self, src_id: &Uuid) -> Result<Vec<Uuid>, InfraError>;
+pub trait FollowT: Send + Sync {
+    async fn follow(&self, src_id: &Uuid, target_id: &Uuid) -> Result<(), InfraError>;
+    async fn unfollow(&self, src_id: &Uuid, target_id: &Uuid) -> Result<(), InfraError>;
+    async fn list_following_ids(&self, src_id: &Uuid) -> Result<Vec<Uuid>, InfraError>;
 }

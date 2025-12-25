@@ -68,7 +68,6 @@ pub async fn h_login(
             nonce.secret(),
             SHORT_LIVED_SECS,
         ));
-    // info!("[LOGIN]");
     Ok((jar, Redirect::temporary(auth_url.as_str())))
 }
 
@@ -120,14 +119,22 @@ pub async fn h_callback(
         }
     }
 
+    // let email_verify = claims.email_verified();
+    // info!("[debug] {:?}", email_verify);
+
+    if !claims.email_verified().unwrap_or(false) {
+        return Err(ServiceError::Forbidden);
+    }
+
     let sub = claims.subject();
     let email = claims
         .email()
         .ok_or_else(|| ServiceError::NotFound("missing email".into()))?;
-    let name = claims
-        .name()
-        .and_then(|n| n.get(None))
-        .ok_or_else(|| ServiceError::NotFound("missing name".into()))?;
+
+    // let name = claims
+    //     .name()
+    //     .and_then(|n| n.get(None))
+    //     .ok_or_else(|| ServiceError::NotFound("missing name".into()))?;
 
     // let userinfo: CoreUserInfoClaims = s
     //     .oidc_client
@@ -137,7 +144,7 @@ pub async fn h_callback(
     //     .await
     //     .map_err(|_| ServiceError::BadRequest("Failed requesting user info".into()))?;
 
-    let app_claims = create_app_claims(&s, &sub, &email, &name, LONG_LIVED_SECS).await?;
+    let app_claims = create_app_claims(&s, &sub, &email, LONG_LIVED_SECS).await?;
     let app_jwt = generate_jwt(&s.c.private_pem, app_claims).map_err(ServiceError::from)?;
 
     let jar = j
@@ -150,11 +157,12 @@ pub async fn h_callback(
 }
 
 pub async fn h_clear_cookie(j: CookieJar) -> impl IntoResponse {
+    info!("[debug] clear cookie");
     j.remove(clear_cookie(APP_JWT_COOKIE))
 }
 
 pub async fn h_public_key(State(s): State<ArcState>) -> impl IntoResponse {
-    info!("[PUBLIC_KEY]");
+    info!("[debug] pk called");
     (
         [
             (axum::http::header::CONTENT_TYPE, "text/plain"),

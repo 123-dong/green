@@ -21,7 +21,7 @@ impl PostSvc {
         media_url: Option<&str>,
     ) -> Result<PostDb, ServiceError> {
         let id = Uuid::parse_str(&author_id).map_err(InfraError::from)?;
-        let post = self.r.create(&id, content, media_url).await?;
+        let post = self.r.insert(&id, content, media_url).await?;
         Ok(post)
     }
 
@@ -29,7 +29,7 @@ impl PostSvc {
         let uuid = Uuid::parse_str(&id).map_err(InfraError::from)?;
         let post = self
             .r
-            .get_by_id(&uuid)
+            .find_id(&uuid)
             .await?
             .ok_or_else(|| ServiceError::NotFound(uuid.into()))?;
         Ok(post)
@@ -37,7 +37,7 @@ impl PostSvc {
 
     pub async fn delete_post(&self, id: &str) -> Result<(), ServiceError> {
         let uuid = Uuid::parse_str(&id).map_err(InfraError::from)?;
-        let del = self.r.delete_by_id(&uuid).await?;
+        let del = self.r.delete_id(&uuid).await?;
         if del {
             Ok(())
         } else {
@@ -47,7 +47,7 @@ impl PostSvc {
 
     pub async fn list_post(&self, id: &str) -> Result<Vec<PostDb>, ServiceError> {
         let uuid = Uuid::parse_str(&id).map_err(InfraError::from)?;
-        let post = self.r.list_by_id(&uuid).await?;
+        let post = self.r.list_ids(&uuid).await?;
         Ok(post)
     }
 }

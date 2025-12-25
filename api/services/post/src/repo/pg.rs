@@ -14,18 +14,18 @@ impl PgRepo {
 
 #[tonic::async_trait]
 impl PostRepo for PgRepo {
-    async fn create(
+    async fn insert(
         &self,
-        author_id: &Uuid,
+        src_id: &Uuid,
         content: &str,
         media_url: Option<&str>,
     ) -> Result<PostDb, InfraError> {
         let res = sqlx::query_as!(
             PostDb,
-            "INSERT INTO posts (author_id, content, media_url)
+            "INSERT INTO posts (src_id, content, media_url)
             VALUES ($1, $2, $3)
             RETURNING *",
-            author_id,
+            src_id,
             content,
             media_url,
         )
@@ -34,14 +34,14 @@ impl PostRepo for PgRepo {
         Ok(res)
     }
 
-    async fn delete_by_id(&self, id: &Uuid) -> Result<bool, InfraError> {
+    async fn delete_id(&self, id: &Uuid) -> Result<bool, InfraError> {
         let res = sqlx::query!("DELETE FROM users WHERE id = $1", id)
             .execute(&self.p)
             .await?;
         Ok(res.rows_affected() > 0)
     }
 
-    async fn get_by_id(&self, id: &Uuid) -> Result<Option<PostDb>, InfraError> {
+    async fn find_id(&self, id: &Uuid) -> Result<Option<PostDb>, InfraError> {
         let res = sqlx::query_as!(
             PostDb,
             "SELECT *
@@ -54,17 +54,17 @@ impl PostRepo for PgRepo {
         Ok(res)
     }
 
-    async fn list_by_id(&self, id: &Uuid) -> Result<Vec<PostDb>, InfraError> {
+    async fn list_ids(&self, id: &Uuid) -> Result<Vec<PostDb>, InfraError> {
         let res = sqlx::query_as!(
             PostDb,
             "SELECT p.id,
-            p.author_id,
+            p.src_id,
             p.content,
             p.media_url,
             p.created_at
             FROM posts p
-            JOIN follows f ON f.target_id = p.author_id
-            JOIN users u ON u.id = p.author_id
+            JOIN follows f ON f.target_id = p.src_id
+            JOIN users u ON u.id = p.src_id
             WHERE f.src_id = $1
             ORDER BY p.created_at DESC
             LIMIT 20",

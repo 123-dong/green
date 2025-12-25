@@ -3,11 +3,19 @@ import { Heart } from "lucide-preact";
 
 export interface PostData {
   id: string;
-  authorName: string;
-  authorAvtUrl: string;
+  nickname: string;
+  avatar: string;
   content: string;
-  imgUrl?: string | null;
-  timeAgo: string;
+  media_url?: string | null;
+  created_at: string;
+}
+
+function timeAgo(iso: string): string {
+  const sec = Math.floor((Date.now() - Date.parse(iso)) / 1000);
+  if (sec < 60) return "just now";
+  if (sec < 3600) return `${Math.floor(sec / 60)}m ago`;
+  if (sec < 86400) return `${Math.floor(sec / 3600)}h ago`;
+  return `${Math.floor(sec / 86400)}d ago`;
 }
 
 interface PostCardProps {
@@ -21,7 +29,7 @@ export const PostCard: FunctionComponent<PostCardProps> = ({
   viewMode = "auto",
   className = "",
 }) => {
-  const hasImage = Boolean(post.imgUrl?.trim());
+  const hasImage = Boolean(post.media_url?.trim());
   const showOverlay = viewMode === "full" || (viewMode === "auto" && hasImage);
 
   const cardClass = `
@@ -39,7 +47,7 @@ export const PostCard: FunctionComponent<PostCardProps> = ({
       {showOverlay && hasImage && (
         <>
           <img
-            src={post.imgUrl!}
+            src={post.media_url!}
             alt=""
             className="w-full min-h-[12rem] max-h-[28rem] object-cover block"
             loading="lazy"
@@ -87,8 +95,8 @@ export const PostCard: FunctionComponent<PostCardProps> = ({
               }
             >
               <img
-                src={post.authorAvtUrl}
-                alt={post.authorName}
+                src={post.avatar}
+                alt={post.nickname}
                 className="w-full h-full object-cover"
                 loading="lazy"
               />
@@ -102,7 +110,7 @@ export const PostCard: FunctionComponent<PostCardProps> = ({
                     : "text-[11px] font-bold truncate text-gray-900"
                 }
               >
-                {post.authorName}
+                {post.nickname}
               </span>
               <span
                 className={
@@ -112,7 +120,7 @@ export const PostCard: FunctionComponent<PostCardProps> = ({
                 }
               >
                 {showOverlay && <span className="mr-1 opacity-70">•</span>}
-                {post.timeAgo}
+                {timeAgo(post.created_at)}
               </span>
             </div>
           </div>

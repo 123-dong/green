@@ -2,6 +2,6 @@
 *.pem
 *.log
 /log
-*/gen
+*/grpc
 /target
 cargo.lock

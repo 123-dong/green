@@ -1,15 +1,16 @@
+import { h } from "preact";
 import Router from "preact-router";
+import { Login, AuthGuard } from "./pages/Login";
 import { Home } from "./pages/Home";
-import { AuthGuard } from "./pages/Login";
 
+// --- App ---
 export function App() {
   return (
     <Router>
-      <div path="/">
-        <AuthGuard>
-          <Home path="/" />
-        </AuthGuard>
-      </div>
+      <Login path="/login" />
+      <AuthGuard path="/">
+        <Home />
+      </AuthGuard>
     </Router>
   );
 }

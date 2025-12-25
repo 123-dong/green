@@ -11,7 +11,7 @@ pub type ArcPostRepo = Arc<dyn PostRepo>;
 #[derive(Debug, serde::Serialize, serde::Deserialize)]
 pub struct PostDb {
     pub id: Uuid,
-    pub author_id: Uuid,
+    pub src_id: Uuid,
     pub content: String,
     pub media_url: Option<String>,
     pub created_at: OffsetDateTime,
@@ -19,13 +19,13 @@ pub struct PostDb {
 
 #[tonic::async_trait]
 pub trait PostRepo: Send + Sync {
-    async fn create(
+    async fn insert(
         &self,
-        author_id: &Uuid,
+        src_id: &Uuid,
         content: &str,
         media_url: Option<&str>,
     ) -> Result<PostDb, InfraError>;
-    async fn get_by_id(&self, id: &Uuid) -> Result<Option<PostDb>, InfraError>;
-    async fn delete_by_id(&self, id: &Uuid) -> Result<bool, InfraError>;
-    async fn list_by_id(&self, id: &Uuid) -> Result<Vec<PostDb>, InfraError>;
+    async fn find_id(&self, id: &Uuid) -> Result<Option<PostDb>, InfraError>;
+    async fn delete_id(&self, id: &Uuid) -> Result<bool, InfraError>;
+    async fn list_ids(&self, id: &Uuid) -> Result<Vec<PostDb>, InfraError>;
 }

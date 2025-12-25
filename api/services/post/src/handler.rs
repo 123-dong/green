@@ -16,7 +16,7 @@ impl PostGrpc {
 fn to_proto(db: PostDb) -> lib::proto::post::v1::Post {
     lib::proto::post::v1::Post {
         id: db.id.to_string(),
-        author_id: db.author_id.to_string(),
+        author_id: db.src_id.to_string(),
         content: db.content,
         media_url: db.media_url.unwrap_or_default(),
         created_at: db

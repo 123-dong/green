@@ -1,46 +1,45 @@
+// import { h } from "preact";
 import { useEffect, useState } from "preact/hooks";
+import { route } from "preact-router";
+import { JSX } from "preact";
 
-type User = {
-  name: string;
-  email: string;
-};
+export type User = { nickname: string; avatar: string };
 
-function AuthBox({ user }: { user: User | null }) {
-  const login = () => {
-    window.location.href = "/api/login";
-  };
-
-  const logout = async () => {
-    await fetch("/api/logout", {
-      method: "POST",
-      credentials: "include",
-    });
-    window.location.reload();
-  };
-
-  if (!user) {
+export function AuthBox({ user }: { user: User | null }) {
+  if (!user)
     return (
-      <button onClick={login} class="btn btn-primary">
+      <button
+        onClick={() => (window.location.href = "/api/login")}
+        class="btn btn-primary"
+      >
         Login
       </button>
     );
-  }
 
   return (
     <div class="flex items-center gap-2">
       <div>
-        <div>{user.name}</div>
-        <div>{user.email}</div>
+        <div>{user.nickname}</div>
+        <div>{user.avatar}</div>
       </div>
-      <button onClick={logout} class="btn btn-secondary">
+      <button
+        onClick={async () => {
+          await fetch("/api/logout", {
+            method: "POST",
+            credentials: "include",
+          });
+          window.location.reload();
+        }}
+        class="btn btn-secondary"
+      >
         Logout
       </button>
     </div>
   );
 }
 
-export function AuthGuard({ children }: { children: any }) {
-  const [user, setUser] = useState<User | null | undefined>(undefined);
+export function AuthGuard({ children }: { children: JSX.Element }) {
+  const [user, setUser] = useState<User | null | undefined>();
 
   useEffect(() => {
     fetch("/api/me", { credentials: "include" })
@@ -48,6 +47,10 @@ export function AuthGuard({ children }: { children: any }) {
       .then(setUser)
       .catch(() => setUser(null));
   }, []);
+
+  useEffect(() => {
+    if (user === null) route("/login");
+  }, [user]);
 
   if (user === undefined)
     return (
@@ -57,9 +60,25 @@ export function AuthGuard({ children }: { children: any }) {
     );
 
   return (
-    <>
-      <AuthBox user={user} />
-      {user && children}
-    </>
+    user && (
+      <>
+        <AuthBox user={user} />
+        {children}
+      </>
+    )
+  );
+}
+
+export function Login() {
+  return (
+    <div class="flex flex-col items-center justify-center h-screen">
+      <h1>Welcome!</h1>
+      <button
+        onClick={() => (window.location.href = "/api/login")}
+        class="btn btn-primary mt-4"
+      >
+        Login
+      </button>
+    </div>
   );
 }

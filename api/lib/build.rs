@@ -3,9 +3,9 @@ use std::{
     path::{Path, PathBuf},
 };
 
-const GENERATED_DIR: &str = "gen";
+const GENERATED_DIR: &str = "grpc";
 const PROTO_DIR: &str = "proto";
-const DESCRIPTOR_FILE: &str = "desc.bin";
+const DESCRIPTOR_FILE: &str = "descriptor.bin";
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let crate_root = PathBuf::from(env!("CARGO_MANIFEST_DIR"));

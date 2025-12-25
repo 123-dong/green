@@ -1,47 +1,50 @@
-use crate::repo::{ArcFollowRepo, ArcUserRepo, UserDb};
+use crate::repo::{ArcFollowR, ArcUserR, UserDb};
 use lib::errors::{InfraError, ServiceError};
 use std::sync::Arc;
 use uuid::Uuid;
 
-pub type ArcUserSvc = Arc<UserSvc>;
-pub type ArcFollowSvc = Arc<FollowSvc>;
+pub type ArcUserS = Arc<UserS>;
+pub type ArcFollowS = Arc<FollowS>;
 
-pub struct UserSvc {
-    r: ArcUserRepo,
+pub struct UserS {
+    r: ArcUserR,
 }
 
-impl UserSvc {
-    pub fn new(r: ArcUserRepo) -> Self {
+impl UserS {
+    pub fn new(r: ArcUserR) -> Self {
         Self { r }
     }
 
-    pub async fn create_user(
+    pub async fn create_user(&self, sub: &str, email: &str) -> Result<UserDb, ServiceError> {
+        let u = self.r.insert(sub, email).await?;
+        Ok(u)
+    }
+
+    pub async fn find_user(&self, key: &str) -> Result<UserDb, ServiceError> {
+        if let Ok(uuid) = Uuid::parse_str(key) {
+            if let Some(user) = self.r.find_id(&uuid).await? {
+                return Ok(user);
+            }
+        }
+
+        let user = self
+            .r
+            .find_sub(key)
+            .await?
+            .ok_or_else(|| ServiceError::NotFound(key.into()))?;
+
+        Ok(user)
+    }
+
+    pub async fn update_user(
         &self,
-        sub: &str,
-        email: &str,
-        name: &str,
+        id: &str,
+        nickname: Option<&str>,
+        avatar: Option<&str>,
     ) -> Result<UserDb, ServiceError> {
-        let u = self.r.create(sub, email, name).await?;
-        Ok(u.into())
-    }
-
-    pub async fn find_id_user(&self, id: &str) -> Result<UserDb, ServiceError> {
         let uuid = Uuid::parse_str(&id).map_err(InfraError::from)?;
-        let user = self
-            .r
-            .find_by_id(&uuid)
-            .await?
-            .ok_or_else(|| ServiceError::NotFound(uuid.into()))?;
-        Ok(user)
-    }
-
-    pub async fn find_sub_user(&self, sub: &str) -> Result<UserDb, ServiceError> {
-        let user = self
-            .r
-            .find_by_sub(&sub)
-            .await?
-            .ok_or_else(|| ServiceError::NotFound(sub.into()))?;
-        Ok(user)
+        let u = self.r.update(&uuid, nickname, avatar).await?;
+        Ok(u)
     }
 
     pub async fn get_bulk_user(&self, ids: &[String]) -> Result<Vec<UserDb>, ServiceError> {
@@ -54,13 +57,13 @@ impl UserSvc {
             .map(|id| Uuid::parse_str(id).map_err(InfraError::from))
             .collect::<Result<_, _>>()?;
 
-        let users = self.r.get_bulk_ids(&uuids).await?;
+        let users = self.r.find_bulk_ids(&uuids).await?;
         Ok(users)
     }
 
     pub async fn delete_user(&self, id: &str) -> Result<(), ServiceError> {
         let id = Uuid::parse_str(&id).map_err(InfraError::from)?;
-        let del = self.r.delete_by_id(&id).await?;
+        let del = self.r.delete_id(&id).await?;
         if del {
             Ok(())
         } else {
@@ -69,11 +72,11 @@ impl UserSvc {
     }
 }
 
-pub struct FollowSvc {
-    r: ArcFollowRepo,
+pub struct FollowS {
+    r: ArcFollowR,
 }
-impl FollowSvc {
-    pub fn new(r: ArcFollowRepo) -> Self {
+impl FollowS {
+    pub fn new(r: ArcFollowR) -> Self {
         Self { r }
     }
 
@@ -97,7 +100,7 @@ impl FollowSvc {
 
     pub async fn list_follow(&self, src_id: &str) -> Result<Vec<String>, ServiceError> {
         let src_id = Uuid::parse_str(&src_id).map_err(InfraError::from)?;
-        let u = self.r.list_follow_ids(&src_id).await?;
+        let u = self.r.list_following_ids(&src_id).await?;
         let ids = u.into_iter().map(Into::into).collect();
         Ok(ids)
     }
