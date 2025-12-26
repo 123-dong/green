@@ -8,10 +8,10 @@ use handler::PostGrpc;
 use lib::db::init_pg_pool;
 use lib::errors::InfraError;
 use lib::proto::DESCRIPTOR;
-use lib::proto::post::v1::post_service_server::PostServiceServer;
-use lib::util::{new_logging, new_refl, shutdown_signal};
-use repo::{ArcPostRepo, PgRepo};
-use service::PostSvc;
+use lib::proto::post::v1::post_server::PostServer;
+use lib::util::{new_logging, new_refl, init_signal};
+use repo::{ArcPostR, PgRepo};
+use service::PostS;
 use std::sync::Arc;
 use tracing::info;
 
@@ -22,15 +22,15 @@ async fn main() -> Result<(), InfraError> {
     let c = AppConfig::new()?;
     let p = init_pg_pool(&c.database_url, 5).await?;
 
-    let post_repo: ArcPostRepo = Arc::new(PgRepo::new(p));
-    let post_svc = Arc::new(PostSvc::new(post_repo));
-    let post = PostGrpc::new(post_svc);
+    let post_r: ArcPostR = Arc::new(PgRepo::new(p));
+    let post_s = Arc::new(PostS::new(post_r));
+    let post = PostGrpc::new(post_s);
 
     info!("[OK] POST: http://{}", c.server_addr);
     tonic::transport::Server::builder()
+        .add_service(PostServer::new(post))
         .add_service(refl)
-        .add_service(PostServiceServer::new(post))
-        .serve_with_shutdown(c.server_addr, shutdown_signal())
+        .serve_with_shutdown(c.server_addr, init_signal())
         .await?;
     Ok(())
 }

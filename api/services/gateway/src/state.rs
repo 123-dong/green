@@ -1,54 +1,42 @@
 use crate::config::AppConfig;
+use crate::grpc::{PostGrpc, UserGrpc, create_channel};
 use lib::errors::InfraError;
-use lib::proto::post::v1::post_service_client::PostServiceClient;
-use lib::proto::user::v1::user_client::UserClient;
 use std::sync::Arc;
-use std::time::Duration;
-use tonic::transport::Channel;
 use tracing::info;
 
 pub type ArcState = Arc<AppState>;
 
 pub struct AppState {
     pub c: AppConfig,
-    pub http_client: reqwest::Client,
     pub jwt_pk: Vec<u8>,
-    pub user_grpc: UserClient<Channel>,
-    pub post_grpc: PostServiceClient<Channel>,
+    pub http: reqwest::Client,
+    pub user_grpc: UserGrpc,
+    pub post_grpc: PostGrpc,
 }
 
 impl AppState {
     pub async fn init() -> Result<Arc<Self>, InfraError> {
-        info!("[~] AppState");
         let c = AppConfig::new()?;
 
-        let http_client = reqwest::Client::builder()
+        let http = reqwest::Client::builder()
             .redirect(reqwest::redirect::Policy::none())
             .build()?;
 
-        let jwt_pk = http_client
+        let jwt_pk = http
             .get(format!("{}/auth/pk", c.auth_addr))
             .send()
             .await?
             .text()
             .await?
             .into_bytes();
-        info!("[JWT]");
 
-        let user_channel = Channel::from_shared(c.user_addr.clone())?
-            .tcp_keepalive(Some(Duration::from_secs(30)))
-            .connect_lazy();
-        let user_grpc = UserClient::new(user_channel);
-
-        let post_channel = Channel::from_shared(c.post_addr.clone())?
-            .tcp_keepalive(Some(Duration::from_secs(30)))
-            .connect_lazy();
-        let post_grpc = PostServiceClient::new(post_channel);
+        let user_grpc = UserGrpc::new(create_channel(&c.user_addr).await?);
+        let post_grpc = PostGrpc::new(create_channel(&c.post_addr).await?);
 
         info!("[OK] AppState");
         Ok(Arc::new(Self {
             c,
-            http_client,
+            http,
             jwt_pk,
             user_grpc,
             post_grpc,

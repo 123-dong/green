@@ -1,16 +1,16 @@
-use crate::repo::{ArcPostRepo, PostDb};
+use crate::repo::{ArcPostR, PostDb};
 use lib::errors::{InfraError, ServiceError};
 use std::sync::Arc;
 use uuid::Uuid;
 
-pub type ArcPostSvc = Arc<PostSvc>;
+pub type ArcPostS = Arc<PostS>;
 
-pub struct PostSvc {
-    r: ArcPostRepo,
+pub struct PostS {
+    r: ArcPostR,
 }
 
-impl PostSvc {
-    pub fn new(r: ArcPostRepo) -> Self {
+impl PostS {
+    pub fn new(r: ArcPostR) -> Self {
         Self { r }
     }
 

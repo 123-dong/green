@@ -37,4 +37,13 @@ pub enum InfraError {
     // V. UNKNOWN/FALLBACK
     #[error("Other: {0}")]
     Other(String),
+    #[error("gRPC status error")]
+    Grpc,
+}
+
+impl From<tonic::Status> for InfraError {
+    fn from(e: tonic::Status) -> Self {
+        tracing::error!("grpc status: {}", e);
+        InfraError::Grpc
+    }
 }

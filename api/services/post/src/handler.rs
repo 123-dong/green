@@ -1,22 +1,21 @@
 use crate::repo::PostDb;
-use crate::service::ArcPostSvc;
-use lib::proto::post::v1::ListRes;
+use crate::service::ArcPostS;
 use tonic::Response;
 
 pub struct PostGrpc {
-    pub s: ArcPostSvc,
+    pub s: ArcPostS,
 }
 
 impl PostGrpc {
-    pub fn new(s: ArcPostSvc) -> Self {
+    pub fn new(s: ArcPostS) -> Self {
         Self { s }
     }
 }
 
-fn to_proto(db: PostDb) -> lib::proto::post::v1::Post {
-    lib::proto::post::v1::Post {
+fn to_proto(db: PostDb) -> lib::proto::post::v1::PostRes {
+    lib::proto::post::v1::PostRes {
         id: db.id.to_string(),
-        author_id: db.src_id.to_string(),
+        src_id: db.src_id.to_string(),
         content: db.content,
         media_url: db.media_url.unwrap_or_default(),
         created_at: db
@@ -27,15 +26,15 @@ fn to_proto(db: PostDb) -> lib::proto::post::v1::Post {
 }
 
 #[tonic::async_trait]
-impl lib::proto::post::v1::post_service_server::PostService for PostGrpc {
+impl lib::proto::post::v1::post_server::Post for PostGrpc {
     async fn create(
         &self,
         request: tonic::Request<lib::proto::post::v1::CreateReq>,
-    ) -> std::result::Result<tonic::Response<lib::proto::post::v1::Post>, tonic::Status> {
+    ) -> std::result::Result<tonic::Response<lib::proto::post::v1::PostRes>, tonic::Status> {
         let req = request.into_inner();
         let res = self
             .s
-            .create_post(&req.author_id, &req.content, Some(&req.media_url))
+            .create_post(&req.src_id, &req.content, Some(&req.media_url))
             .await
             .map(to_proto)?;
         Ok(Response::new(res))
@@ -53,7 +52,7 @@ impl lib::proto::post::v1::post_service_server::PostService for PostGrpc {
     async fn get(
         &self,
         request: tonic::Request<lib::proto::post::v1::IdReq>,
-    ) -> std::result::Result<tonic::Response<lib::proto::post::v1::Post>, tonic::Status> {
+    ) -> std::result::Result<tonic::Response<lib::proto::post::v1::PostRes>, tonic::Status> {
         let req = request.into_inner();
         let res = self.s.get_post(&req.id).await.map(to_proto)?;
         Ok(Response::new(res))
@@ -61,11 +60,11 @@ impl lib::proto::post::v1::post_service_server::PostService for PostGrpc {
 
     async fn list(
         &self,
-        request: tonic::Request<lib::proto::post::v1::ListReq>,
-    ) -> std::result::Result<tonic::Response<lib::proto::post::v1::ListRes>, tonic::Status> {
+        request: tonic::Request<lib::proto::post::v1::IdReq>,
+    ) -> std::result::Result<tonic::Response<lib::proto::post::v1::PostsRes>, tonic::Status> {
         let req = request.into_inner();
-        let post = self.s.list_post(&req.user_id).await?;
+        let post = self.s.list_post(&req.id).await?;
         let posts = post.into_iter().map(to_proto).collect();
-        Ok(Response::new(ListRes { posts }))
+        Ok(Response::new(lib::proto::post::v1::PostsRes { posts }))
     }
 }

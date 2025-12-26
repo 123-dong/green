@@ -1,4 +1,4 @@
-use crate::repo::{PostDb, PostRepo};
+use crate::repo::{PostDb, PostT};
 use lib::db::DbPool;
 use lib::errors::InfraError;
 use uuid::Uuid;
@@ -13,7 +13,7 @@ impl PgRepo {
 }
 
 #[tonic::async_trait]
-impl PostRepo for PgRepo {
+impl PostT for PgRepo {
     async fn insert(
         &self,
         src_id: &Uuid,

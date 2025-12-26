@@ -1,4 +1,5 @@
 mod config;
+mod grpc;
 mod handler;
 mod service;
 mod state;
@@ -7,7 +8,7 @@ use axum::routing::{get, post};
 use axum::{Router, middleware};
 use handler::*;
 use lib::errors::InfraError;
-use lib::util::{new_logging, shutdown_signal};
+use lib::util::{init_signal, new_logging};
 use state::AppState;
 use tracing::info;
 
@@ -31,10 +32,10 @@ async fn main() -> Result<(), InfraError> {
         .merge(protected)
         .with_state(s.clone());
 
-    let tcp = tokio::net::TcpListener::bind(s.c.server_addr.clone()).await?;
     info!("[OK] GATEWAY: http://{}", s.c.server_addr);
+    let tcp = tokio::net::TcpListener::bind(s.c.server_addr.clone()).await?;
     axum::serve(tcp, app)
-        .with_graceful_shutdown(shutdown_signal())
+        .with_graceful_shutdown(init_signal())
         .await?;
     Ok(())
 }

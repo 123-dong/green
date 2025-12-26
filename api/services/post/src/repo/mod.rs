@@ -6,7 +6,7 @@ use time::OffsetDateTime;
 use uuid::Uuid;
 
 pub use pg::PgRepo;
-pub type ArcPostRepo = Arc<dyn PostRepo>;
+pub type ArcPostR = Arc<dyn PostT>;
 
 #[derive(Debug, serde::Serialize, serde::Deserialize)]
 pub struct PostDb {
@@ -18,7 +18,7 @@ pub struct PostDb {
 }
 
 #[tonic::async_trait]
-pub trait PostRepo: Send + Sync {
+pub trait PostT: Send + Sync {
     async fn insert(
         &self,
         src_id: &Uuid,

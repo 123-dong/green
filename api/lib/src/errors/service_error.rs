@@ -5,7 +5,7 @@ use tonic::Status;
 
 #[derive(Error, Debug)]
 pub enum ServiceError {
-    #[error(transparent)]
+    #[error("internal: {0}")]
     Infra(#[from] InfraError),
     #[error("not found: {0}")]
     NotFound(String),
@@ -33,6 +33,7 @@ impl axum::response::IntoResponse for ServiceError {
         status.into_response()
     }
 }
+
 impl From<ServiceError> for Status {
     fn from(err: ServiceError) -> Self {
         match err {
